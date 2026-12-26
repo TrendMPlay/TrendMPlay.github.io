@@ -224,9 +224,9 @@ const demo=[
  {id:'demo2',rank:2,title:'Demo Video 2 — Sample MP4 Movie',poster:'',subtitle:'2026 • Hindi • 1080p',description:'Demo MP4 test video for checking the player.',keywords:['demo','sample','movie'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'1080p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4','720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4','480p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},downloadQualities:{'720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}},
  {id:'demo3',rank:3,title:'Demo Video 3 — WebM Test',poster:'',subtitle:'2026 • English • 720p',description:'Demo WebM test video.',keywords:['demo','webm'],languageTag:'English',sections:['new'],playQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'}}
 ];
-let hlsLoading=null,dashLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='';
+let hlsLoading=null,dashLoading=null,shakaLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='',playAttempt=false,shakaTried=false;
 let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]};
-let current=null,selectedQuality='',hls=null,dash=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
+let current=null,selectedQuality='',hls=null,dash=null,shakaPlayer=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
 const $=id=>document.getElementById(id);
 const video=$('player');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -390,10 +390,11 @@ function gateThen(action){
 
 /* Player */
 function resetPlayer(){
-  clearInterval(adTimer);clearTimeout(loadWatchdog);playToken++;preloadedUrl='';
+  clearInterval(adTimer);clearTimeout(loadWatchdog);playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;
   $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
   if(hls){hls.destroy();hls=null}
   if(dash){try{dash.reset()}catch(e){}dash=null}
+  if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
   video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
   $('seekFill').style.width='0%';$('seekKnob').style.left='0%';
   $('timeText').textContent='0:00 / 0:00';
@@ -427,7 +428,8 @@ function urlKind(url){
   if(/\.m3u8$/.test(path)||whole.includes('.m3u8'))return 'hls';
   if(/\.mpd$/.test(path)||whole.includes('.mpd'))return 'dash';
   if(/\.(mp4|m4v|webm|ogg|ogv)$/.test(path))return 'file';
-  if(/\.(mkv|mov|3gp|3gpp)$/.test(path))return 'tryfile';
+  if(/\.(mkv|mka)$/.test(path))return 'mkv';
+  if(/\.(mov|3gp|3gpp)$/.test(path))return 'tryfile';
   if(/\.(avi|wmv|flv|ts|m2ts|mpg|mpeg|rmvb|vob|divx)$/.test(path))return 'tryhard';
   return 'unknown';
 }
@@ -445,6 +447,34 @@ function ensureDash(){
     document.head.appendChild(sc);
   });
   return dashLoading;
+}
+function ensureShaka(){
+  if(window.shaka)return Promise.resolve(true);
+  if(!shakaLoading)shakaLoading=new Promise(res=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/shaka-player@5.4.0/dist/shaka-player.experimental.js';
+    sc.onload=()=>res(!!window.shaka);sc.onerror=()=>{shakaLoading=null;res(false)};
+    document.head.appendChild(sc);
+  });
+  return shakaLoading;
+}
+async function playWithShaka(url,token){
+  const ok=await ensureShaka();
+  if(token!==playToken)return false;
+  if(!ok||!window.shaka||!shaka.Player.isBrowserSupported())return false;
+  try{
+    shaka.polyfill.installAll();
+    if(shakaPlayer){await shakaPlayer.destroy().catch(()=>{});shakaPlayer=null}
+    if(hls){hls.destroy();hls=null}
+    if(dash){try{dash.reset()}catch(e){}dash=null}
+    video.pause();video.removeAttribute('src');video.load();
+    shakaPlayer=new shaka.Player();
+    shakaPlayer.addEventListener('error',()=>{if(token===playToken&&video.readyState<3)playerError('unsupported')});
+    await shakaPlayer.attach(video);
+    await shakaPlayer.load(proxied(url));
+    preloadedUrl=url;
+    return token===playToken;
+  }catch(e){return false}
 }
 function ensureHls(){
   if(window.Hls)return Promise.resolve(true);
@@ -464,7 +494,8 @@ function preloadCurrent(){
   try{const o=new URL(url).origin;const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}
   if(kind==='file'||kind==='unknown'){
     video.preload='auto';video.src=url;preloadedUrl=url;video.load();
-  }else if(kind==='tryfile'||kind==='tryhard'){
+  }else if(kind==='mkv'){ensureShaka()}
+  else if(kind==='tryfile'||kind==='tryhard'){
     video.preload='metadata';video.src=url;preloadedUrl=url;video.load();
   }else if(kind==='hls'){ensureHls()}
   else if(kind==='dash'){ensureDash()}
@@ -474,14 +505,19 @@ async function playNow(){
   if(!raw)return;
   const url=playableUrl(raw);
   const kind=urlKind(raw);
-  const token=++playToken;
+  const token=++playToken;playAttempt=true;
   $('errBox').classList.remove('show');
   showLoading(true,'Loading... Connecting');
   clearTimeout(loadWatchdog);
-  const waitMs=(kind==='tryhard')?6000:10000;
-  loadWatchdog=setTimeout(()=>{if(token===playToken&&video.readyState<3)playerError(kind==='tryfile'||kind==='tryhard'?'unsupported':'slow')},waitMs);
+  const waitMs=(kind==='tryhard')?6000:(kind==='mkv'||kind==='unknown')?20000:10000;
+  loadWatchdog=setTimeout(()=>{if(token===playToken&&video.readyState<3)playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow')},waitMs);
   const keepTime=(video.src&&preloadedUrl!==url&&video.currentTime>5)?video.currentTime:0;
-  if(kind==='hls'){
+  if(kind==='mkv'){
+    shakaTried=true;
+    const ok=await playWithShaka(url,token);
+    if(token!==playToken)return;
+    if(!ok){playerError('unsupported');return}
+  }else if(kind==='hls'){
     if(video.canPlayType('application/vnd.apple.mpegurl')){
       if(preloadedUrl!==url){video.src=url;preloadedUrl=url}
     }else{
@@ -511,6 +547,7 @@ async function playNow(){
     dash.initialize(video,proxied(url),false);
     preloadedUrl=url;
   }else{
+    if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
     if(hls){hls.destroy();hls=null}
     if(dash){try{dash.reset()}catch(e){}dash=null}
     if(preloadedUrl!==url||!video.src){video.preload='auto';video.src=url;preloadedUrl=url;video.load()}
@@ -531,11 +568,21 @@ function playerError(kind){
 }
 $('retryBtn').onclick=e=>{e.stopPropagation();preloadedUrl='';gateThen(()=>playNow())};
 $('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;showControls(true);scheduleHide()};
-video.addEventListener('error',()=>{
+video.addEventListener('error',async()=>{
+  if(!playAttempt||shakaPlayer)return;
   if(!(video.src||hls||dash))return;
   if(video.readyState>=3)return;
-  const k=current?urlKind(current.playQualities[selectedQuality]):'';
-  playerError(k==='tryfile'||k==='tryhard'?'unsupported':'network');
+  const raw=current?current.playQualities[selectedQuality]:'';
+  const k=urlKind(raw);
+  if(k==='unknown'&&!shakaTried){
+    shakaTried=true;const token=playToken;
+    showLoading(true,'Loading... Connecting');
+    const ok=await playWithShaka(playableUrl(raw),token);
+    if(token!==playToken)return;
+    if(ok){video.play().catch(()=>{});return}
+    playerError('unsupported');return;
+  }
+  playerError(k==='tryfile'||k==='tryhard'||k==='mkv'?'unsupported':'network');
 });
 let waitTimer=null;video.addEventListener('waiting',()=>{clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(!video.paused)showLoading(true,'Loading... Buffering')},350)});
 video.addEventListener('playing',()=>{clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);updatePlayIcon();scheduleHide()});
@@ -559,7 +606,7 @@ function flashCenter(icon){
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),550);
 }
 function togglePlay(){
-  if(!video.src&&!hls){gateThen(()=>playNow());return}
+  if(!video.src&&!hls&&!shakaPlayer){gateThen(()=>playNow());return}
   if(video.paused){video.play().catch(()=>{});flashCenter(ICON_PLAY)}
   else{video.pause();flashCenter(ICON_PAUSE)}
   updatePlayIcon();
