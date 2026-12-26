@@ -96,6 +96,9 @@ h2.sec{margin:20px 0 12px;font-size:20px}
 .langtag,.qtag,.progress{z-index:2}
 .qchip{border:1px solid var(--line);background:var(--card2);color:#fff;border-radius:999px;padding:10px 18px;cursor:pointer;font-size:15px}
 .qchip.active{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent;font-weight:700}
+.qchip.smooth{border-color:rgba(52,211,153,.65)}
+.qchip.smooth.active{background:linear-gradient(90deg,#059669,#22d3ee)}
+.smoothnote{color:#9A9AB5;font-size:13px;margin:2px 0 0}
 footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
 @media(max-width:640px){
   header{flex-wrap:wrap;padding:10px 12px}
@@ -291,6 +294,7 @@ h2.sec{letter-spacing:-.01em}
     <p id="dSub" class="muted" style="margin:0"></p>
     <div class="qlabel">Select Quality</div>
     <div id="qualities" class="row"></div>
+    <p class="smoothnote" id="smoothNote">Smooth Playback checks your network and picks the best quality that plays without stopping.</p>
     <div class="actionrow">
       <button class="btn" id="playBtn">Play</button>
       <button class="btn ghost" id="downloadBtn">Download</button>
@@ -320,6 +324,12 @@ let current=null,selectedQuality='',hls=null,dash=null,shakaPlayer=null,adTimer=
 /* wantPlay = user video chalana chahta hai; userPaused = khud pause kiya.
    Seek/buffering ke baad sirf tabhi auto-resume hoga jab wantPlay ho aur khud pause na kiya ho. */
 let wantPlay=false,userPaused=false,isBuffering=false,isSeeking=false,resumeWatch=null;
+/* Smooth Playback (adaptive): network speed + buffer health dekh kar
+   list wali qualities me se hi chunta hai. Quality ek-ek step badalti hai,
+   seedha sabse kam par nahi girti; 480p floor hai (medium quality bachi rahe),
+   bahut zyada buffering par hi usse neeche jayegi. */
+let actualQuality='',smoothTimer=null,stallEvents=[],stallSince=0,lastSwitchAt=0,
+    healthySince=0,pendingSeek=null,switchCount=0,lastBufSample=null,bufRate=1;
 const $=id=>document.getElementById(id);
 const video=$('player');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -414,7 +424,7 @@ function openDetail(id,fromHash){
   if(!x)return;
   current=x;
   const qs=options(x.playQualities);
-  selectedQuality=qs[0][0];
+  selectedQuality='smooth';actualQuality=pickSmoothQuality(qs);switchCount=0;stallEvents=[];pendingSeek=null;
   $('dTitle').textContent=x.title;$('pTitle').textContent=x.title;
   $('dSub').textContent=x.subtitle||'';
   $('dDesc').textContent=x.description||'';
@@ -444,17 +454,137 @@ window.addEventListener('popstate',()=>{
 });
 function renderQualities(){
   const qs=options(current.playQualities);
-  $('qualities').innerHTML=qs.map(([q])=>`<button class="qchip ${q===selectedQuality?'active':''}" onclick="selectQuality('${esc(q)}')">${esc(q)}</button>`).join('');
+  const smoothLabel=actualQuality?`Smooth Playback \u00b7 ${esc(actualQuality)}`:'Smooth Playback';
+  $('qualities').innerHTML=
+    `<button class="qchip smooth ${selectedQuality==='smooth'?'active':''}" onclick="selectQuality('smooth')">${smoothLabel}</button>`+
+    qs.map(([q])=>`<button class="qchip ${q===selectedQuality?'active':''}" onclick="selectQuality('${esc(q)}')">${esc(q)}</button>`).join('');
 }
+/* --- Smooth Playback engine --- */
+function qualityHeight(q){const m=String(q).match(/(\d{3,4})\s*p/i);return m?Number(m[1]):720}
+function qualityMbps(q){const h=qualityHeight(q);
+  if(h>=2160)return 16;if(h>=1440)return 10;if(h>=1080)return 5;
+  if(h>=720)return 2.5;if(h>=480)return 1.2;if(h>=360)return 0.7;return 0.4}
+function networkMbps(){
+  const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(!c)return 0;
+  if(c.saveData)return 1.5;
+  let d=Number(c.downlink)||0;
+  const cap={'slow-2g':0.1,'2g':0.3,'3g':1.5,'4g':0}[c.effectiveType]||0;
+  if(cap)d=d?Math.min(d,cap):cap;
+  return d;
+}
+function pickSmoothQuality(qs){
+  qs=qs||options(current?current.playQualities:{});
+  if(!qs.length)return '';
+  if(qs.length===1)return qs[0][0];
+  const mbps=networkMbps();
+  /* Speed pata na ho to medium se shuru karo (720p, na ho to uske paas wali):
+     pehla frame jaldi, phir buffer dekh kar upar/neeche. India 4G kamzor
+     samay par 2-5 Mbps tak gir jata hai, isliye 20% safety margin. */
+  if(!mbps){
+    const mid=qs.find(([q])=>qualityHeight(q)===720)||qs[Math.min(1,qs.length-1)];
+    return mid[0];
+  }
+  const budget=mbps*0.8;
+  let pick=qs[qs.length-1][0];
+  for(const [q] of qs){if(qualityMbps(q)<=budget){pick=q;break}}
+  /* Quality poori na gire: 480p maujood ho aur speed 1 Mbps se upar ho
+     to 480p se neeche mat jao. */
+  const floor=qs.find(([q])=>qualityHeight(q)===480);
+  if(floor&&mbps>=1&&qualityHeight(pick)<480)pick=floor[0];
+  return pick;
+}
+function bufferedAhead(){
+  try{for(let i=0;i<video.buffered.length;i++){
+    if(video.currentTime>=video.buffered.start(i)-0.5&&video.currentTime<=video.buffered.end(i))
+      return Math.max(0,video.buffered.end(i)-video.currentTime);
+  }}catch(e){}
+  return 0;
+}
+function stepQuality(dir){
+  const qs=options(current.playQualities).map(([q])=>q);
+  const i=qs.indexOf(actualQuality);
+  if(i<0)return '';
+  const j=i+dir;
+  return j>=0&&j<qs.length?qs[j]:'';
+}
+function smoothSwitchTo(q,reason){
+  if(!q||q===actualQuality||!current||playInFlight)return false;
+  actualQuality=q;lastSwitchAt=Date.now();switchCount++;
+  stallEvents=[];stallSince=0;healthySince=0;lastBufSample=null;
+  pendingSeek=video.currentTime>3?video.currentTime:null;
+  renderQualities();
+  hud(reason+' \u00b7 '+q);
+  /* Automatic shift par ad dobara nahi: user ne quality click nahi ki,
+     system ne smooth rakhne ke liye badli hai. Wahi jagah se chalegi. */
+  playNow();
+  return true;
+}
+function smoothCheck(){
+  if(!current||!playbackStarted||!wantPlay||userPaused||video.ended||isSeeking)return;
+  if(document.hidden||$('detailView').style.display!=='block')return;
+  const now=Date.now(),ahead=bufferedAhead();
+  /* Download rate: buffer kitni tezi se badh raha hai (video-second per second) */
+  const be=bufferedEnd();
+  if(lastBufSample&&now>lastBufSample.t){
+    const rate=(be-lastBufSample.be)/((now-lastBufSample.t)/1000);
+    if(isFinite(rate)&&rate>=0)bufRate=bufRate*0.6+Math.min(rate,4)*0.4;
+  }
+  lastBufSample={t:now,be};
+  const stalling=isBuffering||(video.paused&&wantPlay&&!userPaused);
+  if(stalling){if(!stallSince)stallSince=now}else stallSince=0;
+  const recentStalls=stallEvents.filter(t=>now-t<45000).length;
+  const cooldown=now-lastSwitchAt>20000;
+  /* Neeche: lambi buffering, baar-baar rukna, ya buffer khaali + slow download.
+     Ek step hi neeche, seedha sabse kam par nahi. */
+  const needDown=cooldown&&switchCount<6&&(
+    (stallSince&&now-stallSince>5000)||recentStalls>=2||
+    (ahead<2&&bufRate<0.85&&now-lastSwitchAt>30000));
+  if(needDown){
+    const lower=stepQuality(1);
+    if(lower){
+      const belowFloor=qualityHeight(lower)<480&&qualityHeight(actualQuality)>=480;
+      /* 480p floor: usse neeche sirf tab jab 480p par bhi 2 baar atka ho */
+      if(!belowFloor||recentStalls>=2||(stallSince&&now-stallSince>10000)){
+        smoothSwitchTo(lower,'Smooth Playback');return;
+      }
+    }
+  }
+  /* Upar: sirf Smooth mode me, buffer bhara ho aur lambe samay tak
+     koi rukawat na aayi ho — quality khud behtar ho jayegi. */
+  if(selectedQuality==='smooth'&&ahead>25&&!stalling&&bufRate>1.2){
+    if(!healthySince)healthySince=now;
+    if(now-healthySince>45000&&now-lastSwitchAt>60000&&switchCount<6){
+      const higher=stepQuality(-1);
+      const mbps=networkMbps();
+      if(higher&&(!mbps||qualityMbps(higher)<=mbps*0.8))
+        smoothSwitchTo(higher,'Smooth Playback');
+    }
+  }else healthySince=0;
+}
+function startSmoothWatch(){clearInterval(smoothTimer);smoothTimer=setInterval(smoothCheck,2000)}
+function stopSmoothWatch(){clearInterval(smoothTimer);smoothTimer=null}
+if(navigator.connection&&navigator.connection.addEventListener)
+  navigator.connection.addEventListener('change',()=>{
+    if(selectedQuality==='smooth'&&playbackStarted&&networkMbps()>0&&networkMbps()<1.2){
+      const lower=stepQuality(1);
+      if(lower&&qualityHeight(lower)>=480)smoothSwitchTo(lower,'Smooth Playback');
+    }
+  });
 function selectQuality(q){
   if(q===selectedQuality&&(playbackStarted||playInFlight)){if(playbackStarted)togglePlay();return}
-  selectedQuality=q;renderQualities();
+  selectedQuality=q;
+  if(q==='smooth')actualQuality=pickSmoothQuality();
+  else actualQuality=q;
+  switchCount=0;stallEvents=[];pendingSeek=playbackStarted&&video.currentTime>3?video.currentTime:null;
+  renderQualities();
   gateThen(()=>playNow());
 }
 $('playBtn').onclick=()=>gateThen(()=>playNow());
 $('downloadBtn').onclick=()=>gateThen(()=>{
   const d=Object.fromEntries(options(current.downloadQualities));
-  const url=d[selectedQuality]||current.playQualities[selectedQuality];
+  const dq=selectedQuality==='smooth'?(actualQuality||pickSmoothQuality()):selectedQuality;
+  const url=d[dq]||current.playQualities[dq];
   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download='';
   document.body.appendChild(a);a.click();a.remove();
 });
@@ -490,7 +620,7 @@ function gateThen(action){
 /* Player */
 function resetPlayer(){
   clearInterval(adTimer);clearTimeout(loadWatchdog);clearInterval(resumeWatch);resumeWatch=null;
-  gateAction=null;wantPlay=false;userPaused=false;isBuffering=false;isSeeking=false;
+  gateAction=null;wantPlay=false;userPaused=false;isBuffering=false;isSeeking=false;stopSmoothWatch();stallEvents=[];stallSince=0;healthySince=0;lastBufSample=null;
   playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;playbackStarted=false;
   $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
   destroyEngines(); /* tracked cleanup: agli koshish iske poora hone ka intezaar karegi */
@@ -581,7 +711,8 @@ function ensureHls(){
 }
 function preloadCurrent(){
   if(!current)return;
-  const raw=current.playQualities[selectedQuality];
+  if(selectedQuality==='smooth'&&!actualQuality)actualQuality=pickSmoothQuality();
+  const raw=current.playQualities[actualQuality||selectedQuality];
   const url=playableUrl(raw);
   const kind=urlKind(raw);
   /* Poster dikhao, video src abhi mat lagao: aadha preload atak jata tha
@@ -732,7 +863,8 @@ async function attemptShaka(url,baseMs,maxMs,useProxy,token){
    koshish restart nahi hogi (yahi regression ki ek jad thi). */
 function playNow(){
   if(!current)return Promise.resolve(false);
-  const key=String(current.id)+'|'+selectedQuality;
+  if(selectedQuality==='smooth'&&!actualQuality)actualQuality=pickSmoothQuality();
+  const key=String(current.id)+'|'+(actualQuality||selectedQuality);
   if(playInFlight&&playInFlightKey===key)return playInFlight;
   const p=(async()=>{try{return await doPlayNow()}catch(e){playAttempt=false;playerError('slow');return false}})();
   playInFlight=p;playInFlightKey=key;
@@ -740,7 +872,8 @@ function playNow(){
   return p;
 }
 async function doPlayNow(){
-  const raw=current.playQualities[selectedQuality];
+  if(selectedQuality==='smooth'&&!actualQuality)actualQuality=pickSmoothQuality();
+  const raw=current.playQualities[actualQuality||selectedQuality];
   if(!raw)return false;
   const url=playableUrl(raw);
   const kind=urlKind(raw);
@@ -752,7 +885,8 @@ async function doPlayNow(){
   /* Config ke liye video ko roko mat: default proxy hai hi, 600ms se zyada nahi */
   await Promise.race([refreshConfig(),new Promise(r=>setTimeout(r,600))]);
   if(token!==playToken)return false;
-  const resume=(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
+  const resume=pendingSeek||(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
+  pendingSeek=null;
   /* Resume-seek pehle frame ke BAAD lagega. Pehle lagane se slow server par
      beech ki jagah ka data aane tak canplay hi nahi hota tha aur har koshish
      timeout par haar jaati thi. */
@@ -818,7 +952,7 @@ async function doPlayNow(){
   if(token!==playToken)return false;
   playAttempt=false;
   if(ok){
-    playbackStarted=true;showLoading(false);
+    playbackStarted=true;showLoading(false);renderQualities();startSmoothWatch();
     await tryPlay(true);updatePlayIcon();scheduleHide();
     if(resume&&video.duration&&resume<video.duration-10&&Math.abs(video.currentTime-resume)>3){
       try{video.currentTime=resume;startResumeWatch();tryPlay(false)}catch(e){}
@@ -846,6 +980,7 @@ $('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;$('muteBtn
    User ko play click nahi karna padega. Khud pause kiya ho to nahi chalega. */
 let waitTimer=null;
 video.addEventListener('waiting',()=>{
+  if(playbackStarted&&wantPlay&&!userPaused&&!isSeeking)stallEvents.push(Date.now());
   isBuffering=true;
   clearTimeout(waitTimer);
   waitTimer=setTimeout(()=>{if(wantPlay&&!userPaused)showLoading(true,'Loading... Buffering')},350);
@@ -1028,7 +1163,7 @@ document.addEventListener('keydown',e=>{
 /* App player wale extra feature: lock, aspect, volume, swipe gestures, pinch zoom, long-press 2x */
 let locked=false,aspectIdx=0,brightness=1,zoomScale=1;
 const ASPECTS=[['contain','Fit'],['cover','Fill'],['fill','Stretch']];
-function hud(text){const h=$('gestureHud');h.textContent=text;h.classList.add('show');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('show'),700)}
+function hud(text){const h=$('gestureHud');h.textContent=text;h.classList.add('show');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('show'),text.includes('Smooth')?2600:700)}
 $('lockBtn').onclick=e=>{e.stopPropagation();locked=true;$('playerWrap').classList.add('locked');$('unlockBtn').classList.add('show');hud('Screen locked')};
 $('unlockBtn').onclick=e=>{e.stopPropagation();locked=false;$('playerWrap').classList.remove('locked');$('unlockBtn').classList.remove('show');showControls(true);scheduleHide();hud('Screen unlocked')};
 $('aspectBtn').onclick=e=>{e.stopPropagation();aspectIdx=(aspectIdx+1)%ASPECTS.length;video.style.objectFit=ASPECTS[aspectIdx][0];hud('Aspect: '+ASPECTS[aspectIdx][1]);showControls(true);scheduleHide()};
