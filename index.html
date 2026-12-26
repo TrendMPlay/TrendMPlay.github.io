@@ -19,6 +19,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(11,11,18,.96);backdrop-f
 .search input:focus{border-color:var(--accent2)}
 .btn{border:0;border-radius:999px;padding:11px 18px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
 .btn:active{transform:scale(.98)}
+.btn.dlapp{padding:8px 14px;font-size:13px;border-radius:999px;box-shadow:0 4px 14px rgba(6,182,212,.25)}
 .btn.ghost{background:var(--card2);border:1px solid var(--line)}
 main{max-width:1280px;margin:0 auto;padding:16px;width:100%}
 .hero{padding:30px 22px;border-radius:24px;background:linear-gradient(120deg,#25104d,#083344);margin-bottom:18px;overflow:hidden}
@@ -85,7 +86,14 @@ h2.sec{margin:20px 0 12px;font-size:20px}
 .gate .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
 .errbox{position:absolute;inset:0;background:rgba(5,5,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:5}
 .errbox.show{display:flex}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.actionrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.actionrow .btn{flex:1 1 120px;justify-content:center;padding:13px 18px;font-size:16px}
+.qlabel{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:18px 0 2px}
+.posterwrap .ph{background:linear-gradient(150deg,#3b1d7a,#0a3a4d)}
+.posterwrap img{position:relative;z-index:1;opacity:0;transition:opacity .25s}
+.posterwrap img.ok{opacity:1}
+.langtag,.qtag,.progress{z-index:2}
 .qchip{border:1px solid var(--line);background:var(--card2);color:#fff;border-radius:999px;padding:10px 18px;cursor:pointer;font-size:15px}
 .qchip.active{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent;font-weight:700}
 footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
@@ -104,7 +112,7 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
 <header>
   <div class="logo" onclick="goHome()">TrendM <span>Play</span></div>
   <div class="search"><input id="search" type="search" placeholder="Search movies..." autocomplete="off"></div>
-  <a class="btn" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App</a>
+  <a class="btn dlapp" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App for Android</a>
 </header>
 <main>
   <section id="homeView">
@@ -142,7 +150,10 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
       <div class="errbox" id="errBox">
         <h3 style="margin:0">This video could not play in the browser</h3>
         <p class="muted" style="margin:0">It will play smoothly in the TrendM Play app.</p>
-        <a class="btn" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App</a>
+        <div class="actionrow" style="justify-content:center">
+          <button class="btn ghost" id="retryBtn">Try Again</button>
+          <a class="btn" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App</a>
+        </div>
       </div>
       <div class="pcontrols" id="pControls">
         <div class="seekbar" id="seekBar"><div class="track"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>
@@ -150,6 +161,7 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
           <button class="pbtn" id="playPauseBtn" aria-label="Play or pause"></button>
           <button class="pbtn" id="back10Btn" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
           <button class="pbtn" id="fwd10Btn" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button>
+          <button class="pbtn" id="muteBtn" aria-label="Mute or unmute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
           <span class="ptime" id="timeText">0:00 / 0:00</span>
           <span class="pspacer"></span>
           <select class="speedsel" id="speedSel" aria-label="Playback speed">
@@ -164,9 +176,9 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
     </div>
     <h2 id="dTitle" style="margin:16px 0 6px"></h2>
     <p id="dSub" class="muted" style="margin:0"></p>
-    <h3 style="margin:18px 0 4px">Select Quality</h3>
+    <div class="qlabel">Select Quality</div>
     <div id="qualities" class="row"></div>
-    <div class="row">
+    <div class="actionrow">
       <button class="btn" id="playBtn">Play</button>
       <button class="btn ghost" id="downloadBtn">Download</button>
       <button class="btn ghost" id="shareBtn">Share</button>
@@ -178,7 +190,6 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
   </section>
 </main>
 <footer>TrendM Play — Watch in Quality<br><a href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk" style="color:var(--accent2)">Download the Android App</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <script>
 const LIST_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/list.json';
 const CONFIG_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/config.json';
@@ -188,6 +199,7 @@ const demo=[
  {id:'demo2',rank:2,title:'Demo Video 2 — Sample MP4 Movie',poster:'',subtitle:'2026 • Hindi • 1080p',description:'Demo MP4 test video for checking the player.',keywords:['demo','sample','movie'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'1080p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4','720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4','480p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},downloadQualities:{'720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}},
  {id:'demo3',rank:3,title:'Demo Video 3 — WebM Test',poster:'',subtitle:'2026 • English • 720p',description:'Demo WebM test video.',keywords:['demo','webm'],languageTag:'English',sections:['new'],playQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'}}
 ];
+let hlsLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='';
 let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]};
 let current=null,selectedQuality='',hls=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
 const $=id=>document.getElementById(id);
@@ -220,7 +232,7 @@ function resumePct(x){try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+
 function cardHTML(x){
   const pct=resumePct(x);
   return `<article class="card" onclick="openDetail('${esc(x.id)}')">
-    <div class="posterwrap">${x.poster?`<img loading="lazy" src="${esc(x.poster)}" alt="" onerror="this.remove()">`:`<div class="ph">${esc((x.title||'T').trim().charAt(0).toUpperCase())}</div>`}
+    <div class="posterwrap"><div class="ph">${esc((x.title||'T').trim().charAt(0).toUpperCase())}</div>${x.poster?`<img loading="lazy" decoding="async" src="${esc(x.poster)}" alt="" onload="this.classList.add('ok')" onerror="this.remove()">`:''}
     <span class="langtag">${esc(x.languageTag||'Hindi')}</span>${topQuality(x)?`<span class="qtag">${esc(topQuality(x))}</span>`:''}
     ${pct?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}</div>
     <div class="info"><div class="title">${esc(x.title)}</div><div class="sub">${esc(x.subtitle||'')}</div></div></article>`;
@@ -253,7 +265,8 @@ function renderAds(){
 }
 async function load(){
   const isDemo=new URLSearchParams(location.search).has('demo');
-  $('grid').innerHTML='<div class="skel"></div>'.repeat(6);
+  if(!isDemo){try{const c=JSON.parse(localStorage.getItem('tmp_list_cache')||'null');if(c&&c.items&&c.items.length){items=c.items;if(c.config)config=c.config;renderCats();applyView();renderAds()}}catch(e){}}
+  if(!items.length)$('grid').innerHTML='<div class="skel"></div>'.repeat(6);
   try{
     if(isDemo){items=demo;config={allAdsOff:false,adMode:'har_baar',adSeconds:5,ads:[]}}
     else{
@@ -266,13 +279,13 @@ async function load(){
         .filter(x=>x&&x.title&&options(x.playQualities).length)
         .sort((a,b)=>(a.rank||999)-(b.rank||999));
       if(cr&&cr.ok)config=await cr.json();
+      try{localStorage.setItem('tmp_list_cache',JSON.stringify({items,config,at:Date.now()}))}catch(e){}
     }
     renderCats();applyView();renderAds();
     const m=location.hash.match(/^#v=(.+)$/);
     if(m)openDetail(decodeURIComponent(m[1]),true);
   }catch(e){
-    $('grid').innerHTML='';
-    $('status').textContent='List could not load. Check your internet and refresh.';
+    if(!items.length){$('grid').innerHTML='';$('status').textContent='List could not load. Check your internet and refresh.'}
   }
 }
 let searchTimer=null;
@@ -293,7 +306,7 @@ function openDetail(id,fromHash){
   $('detailView').style.display='block';
   window.scrollTo(0,0);
   if(!fromHash)history.pushState(null,'','#v='+encodeURIComponent(x.id));
-  resetPlayer();
+  resetPlayer();preloadCurrent();
 }
 function goHome(){
   stopPlayback();
@@ -352,9 +365,10 @@ function gateThen(action){
 
 /* Player */
 function resetPlayer(){
-  clearInterval(adTimer);$('adGate').classList.remove('show');$('errBox').classList.remove('show');
+  clearInterval(adTimer);clearTimeout(loadWatchdog);playToken++;preloadedUrl='';
+  $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
   if(hls){hls.destroy();hls=null}
-  video.pause();video.removeAttribute('src');video.load();
+  video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
   $('seekFill').style.width='0%';$('seekKnob').style.left='0%';
   $('timeText').textContent='0:00 / 0:00';
   updatePlayIcon();showControls(true);
@@ -365,30 +379,88 @@ function showLoading(on,text){
   $('loadText').style.display=on?'block':'none';
   if(text)$('loadText').textContent=text;
 }
-function playNow(){
+function urlKind(url){
+  const u=String(url||'').trim();
+  if(/^http:\/\//i.test(u)&&location.protocol==='https:')return 'mixed';
+  const path=u.split(/[?#]/)[0].toLowerCase();
+  if(/\.m3u8$/.test(path))return 'hls';
+  if(/\.(mp4|m4v|webm|ogg|ogv)$/.test(path))return 'file';
+  if(/\.(mkv|avi|mov|wmv|flv|ts|mpg|mpeg|3gp|rmvb)$/.test(path))return 'unsupported';
+  return 'unknown';
+}
+function ensureHls(){
+  if(window.Hls)return Promise.resolve(true);
+  if(!hlsLoading)hlsLoading=new Promise(res=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+    sc.onload=()=>res(true);sc.onerror=()=>res(false);
+    document.head.appendChild(sc);
+  });
+  return hlsLoading;
+}
+function preloadCurrent(){
+  if(!current)return;
+  const url=current.playQualities[selectedQuality];
+  const kind=urlKind(url);
+  if(kind==='unsupported'||kind==='mixed')return;
+  try{const o=new URL(url).origin;const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}
+  if(kind==='file'||kind==='unknown'){
+    video.preload='auto';video.src=url;preloadedUrl=url;video.load();
+  }else if(kind==='hls'){ensureHls()}
+}
+async function playNow(){
   const url=current.playQualities[selectedQuality];
   if(!url)return;
+  const kind=urlKind(url);
+  const token=++playToken;
   $('errBox').classList.remove('show');
+  if(kind==='unsupported'||kind==='mixed'){playerError(kind);return}
   showLoading(true,'Loading... Connecting');
-  if(hls){hls.destroy();hls=null}
-  const isHls=/\.m3u8($|\?)/i.test(url);
-  if(isHls&&window.Hls&&Hls.isSupported()){
-    hls=new Hls({enableWorker:true});
-    hls.loadSource(url);hls.attachMedia(video);
-    hls.on(Hls.Events.ERROR,(e,d)=>{if(d&&d.fatal)playerError()});
+  clearTimeout(loadWatchdog);
+  loadWatchdog=setTimeout(()=>{if(token===playToken&&video.readyState<3)playerError('slow')},12000);
+  const keepTime=(video.src&&preloadedUrl!==url&&video.currentTime>5)?video.currentTime:0;
+  if(kind==='hls'){
+    if(video.canPlayType('application/vnd.apple.mpegurl')){
+      if(preloadedUrl!==url){video.src=url;preloadedUrl=url}
+    }else{
+      const ok=await ensureHls();
+      if(token!==playToken)return;
+      if(!ok||!window.Hls||!Hls.isSupported()){playerError('unsupported');return}
+      if(hls){hls.destroy();hls=null}
+      let netRetry=0,mediaRetry=0;
+      hls=new Hls({enableWorker:true,capLevelToPlayerSize:true,maxBufferLength:30,maxMaxBufferLength:60,startLevel:-1,backBufferLength:30});
+      hls.loadSource(url);hls.attachMedia(video);preloadedUrl=url;
+      hls.on(Hls.Events.ERROR,(e,d)=>{
+        if(!d||!d.fatal||token!==playToken)return;
+        if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;hls.startLoad()}
+        else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;hls.recoverMediaError()}
+        else playerError('network');
+      });
+    }
   }else{
-    video.src=url;
+    if(hls){hls.destroy();hls=null}
+    if(preloadedUrl!==url||!video.src){video.preload='auto';video.src=url;preloadedUrl=url;video.load()}
   }
-  const resume=(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
-  const onMeta=()=>{video.removeEventListener('loadedmetadata',onMeta);if(resume&&video.duration&&resume<video.duration-10)video.currentTime=resume};
+  const resume=keepTime||(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
+  const onMeta=()=>{video.removeEventListener('loadedmetadata',onMeta);if(resume&&video.duration&&resume<video.duration-10)try{video.currentTime=resume}catch(e){}};
   video.addEventListener('loadedmetadata',onMeta);
   video.play().catch(()=>{});
 }
-function playerError(){showLoading(false);$('errBox').classList.add('show')}
+function playerError(kind){
+  clearTimeout(loadWatchdog);showLoading(false);
+  const box=$('errBox');box.classList.add('show');
+  const h=box.querySelector('h3'),p=box.querySelector('p');
+  if(kind==='unsupported'){h.textContent='This format plays in the app';p.textContent='This video format cannot play in a browser. It will play smoothly in the TrendM Play app.'}
+  else if(kind==='mixed'){h.textContent='This video plays in the app';p.textContent='This link is not secure for browser playback. It will play smoothly in the TrendM Play app.'}
+  else if(kind==='slow'){h.textContent='Video is taking too long';p.textContent='The server is slow right now. Try again, or watch smoothly in the TrendM Play app.'}
+  else{h.textContent='This video could not play in the browser';p.textContent='It will play smoothly in the TrendM Play app.'}
+}
+$('retryBtn').onclick=e=>{e.stopPropagation();preloadedUrl='';gateThen(()=>playNow())};
+$('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;showControls(true);scheduleHide()};
 video.addEventListener('error',()=>{if(video.src||hls)playerError()});
-video.addEventListener('waiting',()=>showLoading(true,'Loading... Buffering'));
-video.addEventListener('playing',()=>{showLoading(false);updatePlayIcon();scheduleHide()});
-video.addEventListener('canplay',()=>showLoading(false));
+let waitTimer=null;video.addEventListener('waiting',()=>{clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(!video.paused)showLoading(true,'Loading... Buffering')},350)});
+video.addEventListener('playing',()=>{clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);updatePlayIcon();scheduleHide()});
+video.addEventListener('canplay',()=>{clearTimeout(waitTimer);showLoading(false)});
 video.addEventListener('pause',()=>{updatePlayIcon();showControls(true);saveResume()});
 video.addEventListener('ended',()=>{updatePlayIcon();showControls(true);try{localStorage.removeItem('tmp_resume_'+current.id)}catch(e){}});
 function saveResume(){if(current&&video.duration>0){try{localStorage.setItem('tmp_resume_'+current.id,JSON.stringify({t:video.currentTime,d:video.duration}))}catch(e){}}}
