@@ -313,6 +313,7 @@ const demo=[
  {id:'demo3',rank:3,title:'Demo Video 3 — WebM Test',poster:'',subtitle:'2026 • English • 720p',description:'Demo WebM test video.',keywords:['demo','webm'],languageTag:'English',sections:['new'],playQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'}}
 ];
 let hlsLoading=null,dashLoading=null,shakaLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='',playAttempt=false,shakaTried=false,playbackStarted=false,configFreshAt=0;
+let playInFlight=null,playInFlightKey='',engineCleanup=null;
 const DEFAULT_CORS_PROXY='https://trendm-play-proxy.rishisain888.workers.dev/?url={url}';
 let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]};
 let current=null,selectedQuality='',hls=null,dash=null,shakaPlayer=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
@@ -446,7 +447,7 @@ function renderQualities(){
   $('qualities').innerHTML=qs.map(([q])=>`<button class="qchip ${q===selectedQuality?'active':''}" onclick="selectQuality('${esc(q)}')">${esc(q)}</button>`).join('');
 }
 function selectQuality(q){
-  if(q===selectedQuality&&playbackStarted){togglePlay();return}
+  if(q===selectedQuality&&(playbackStarted||playInFlight)){if(playbackStarted)togglePlay();return}
   selectedQuality=q;renderQualities();
   gateThen(()=>playNow());
 }
@@ -466,6 +467,8 @@ $('shareBtn').onclick=async()=>{
    Timer pauses while the tab is hidden, so the ad is really watched. */
 function gateThen(action){
   if(adsOff()){action();return}
+  /* Ad pehle se chal raha ho to dobara tap se timer restart na ho */
+  if($('adGate').classList.contains('show'))return;
   gateAction=action;
   let left=Math.max(1,Number(config.adSeconds||30));
   const total=left;
@@ -490,9 +493,7 @@ function resetPlayer(){
   gateAction=null;wantPlay=false;userPaused=false;isBuffering=false;isSeeking=false;
   playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;playbackStarted=false;
   $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
-  if(hls){hls.destroy();hls=null}
-  if(dash){try{dash.reset()}catch(e){}dash=null}
-  if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
+  destroyEngines(); /* tracked cleanup: agli koshish iske poora hone ka intezaar karegi */
   video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
   $('seekFill').style.width='0%';$('seekKnob').style.left='0%';
   $('timeText').textContent='0:00 / 0:00';
@@ -568,28 +569,6 @@ function ensureShaka(){
   });
   return shakaLoading;
 }
-async function playWithShaka(url,token,useProxy=true){
-  const ok=await ensureShaka();
-  if(token!==playToken)return false;
-  if(!ok||!window.shaka||!shaka.Player.isBrowserSupported())return false;
-  try{
-    shaka.polyfill.installAll();
-    if(shakaPlayer){await shakaPlayer.destroy().catch(()=>{});shakaPlayer=null}
-    if(hls){hls.destroy();hls=null}
-    if(dash){try{dash.reset()}catch(e){}dash=null}
-    video.pause();video.removeAttribute('src');video.load();
-    shakaPlayer=new shaka.Player();
-    shakaPlayer.configure({
-      streaming:{bufferingGoal:12,rebufferingGoal:2,bufferBehind:30,
-        retryParameters:{timeout:10000,maxAttempts:3,baseDelay:400,backoffFactor:2,fuzzFactor:.5}},
-      manifest:{retryParameters:{timeout:10000,maxAttempts:3,baseDelay:400,backoffFactor:2,fuzzFactor:.5}}
-    });
-    await shakaPlayer.attach(video);
-    await shakaPlayer.load(useProxy?proxied(url):url);
-    preloadedUrl=url;
-    return token===playToken;
-  }catch(e){return false}
-}
 function ensureHls(){
   if(window.Hls)return Promise.resolve(true);
   if(!hlsLoading)hlsLoading=new Promise(res=>{
@@ -612,27 +591,59 @@ function preloadCurrent(){
     try{const o=new URL(u).origin;const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}
   }
   refreshConfig();
-  if(kind==='mkv'||kind==='unknown'||kind==='tryfile')ensureShaka();
+  if(kind==='mkv')ensureShaka(); /* unknown par pehle native chalega, Shaka script bandwidth na khaye */
   else if(kind==='hls')ensureHls();
   else if(kind==='dash')ensureDash();
 }
-function waitCanPlay(ms){
-  if(video.readyState>=3)return Promise.resolve(true);
+/* Progress-aware intezaar: slow server data bhej raha ho (buffer badh raha ho,
+   metadata aa gaya ho) to deadline aage badhta rahega — beech me chhod kar
+   download dobara shuru nahi hoga. Bilkul progress na ho to base samay par
+   haar maan kar dusra rasta lega, gola hamesha nahi ghoomega. */
+function bufferedEnd(){
+  try{let m=0;for(let i=0;i<video.buffered.length;i++)m=Math.max(m,video.buffered.end(i));return m}catch(e){return 0}
+}
+function waitCanPlay(baseMs,maxMs,token){
+  maxMs=maxMs||baseMs;
   return new Promise(res=>{
-    let done=false;
-    const finish=v=>{if(done)return;done=true;clearTimeout(t);
-      video.removeEventListener('canplay',ok);video.removeEventListener('playing',ok);
-      video.removeEventListener('error',bad);res(v)};
-    const ok=()=>finish(true),bad=()=>finish(false);
-    const t=setTimeout(()=>finish(video.readyState>=3),ms);
-    video.addEventListener('canplay',ok);video.addEventListener('playing',ok);
-    video.addEventListener('error',bad);
+    const start=Date.now();
+    let deadline=start+baseMs,lastReady=video.readyState,lastBuf=bufferedEnd(),lastMeta=isFinite(video.duration)&&video.duration>0,errSince=0,stage=0;
+    const iv=setInterval(()=>{
+      const now=Date.now();
+      if(token!==undefined&&token!==playToken){clearInterval(iv);res(false);return}
+      if(video.readyState>=3||(!video.paused&&video.readyState>=2&&video.currentTime>0)){clearInterval(iv);res(true);return}
+      const buf=bufferedEnd(),meta=isFinite(video.duration)&&video.duration>0;
+      if(video.readyState>lastReady||buf>lastBuf+0.25||(meta&&!lastMeta)){
+        lastReady=Math.max(lastReady,video.readyState);lastBuf=Math.max(lastBuf,buf);lastMeta=meta;
+        deadline=Math.min(start+maxMs,Math.max(deadline,now+7000));
+        if(stage<2){stage=2;showLoading(true,'Loading... Buffering')}
+      }
+      /* Pakki error (format/network) par turant dusra rasta, intezaar nahi */
+      if(video.error&&video.readyState===0&&video.networkState===3){
+        if(!errSince)errSince=now;
+        else if(now-errSince>700){clearInterval(iv);res(false);return}
+      }else errSince=0;
+      if(stage===0&&now-start>baseMs*0.55){stage=1;showLoading(true,'Loading... Buffering')}
+      if(now>deadline){
+        if(now-start<maxMs&&(video.readyState>=2||buf>0.5)){
+          deadline=Math.min(start+maxMs,now+7000);stage=3;
+          showLoading(true,'Slow server — still trying, please wait');
+        }else{clearInterval(iv);res(video.readyState>=3);return}
+      }
+    },200);
   });
 }
+/* Engine band karna await karo: Shaka destroy aadha reh jaye to wo baad me
+   video element reset karke nayi koshish ko maar deta tha. */
 function destroyEngines(){
-  if(hls){hls.destroy();hls=null}
-  if(dash){try{dash.reset()}catch(e){}dash=null}
-  if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
+  if(engineCleanup)return engineCleanup;
+  const h=hls,d=dash,sp=shakaPlayer;hls=null;dash=null;shakaPlayer=null;
+  if(!h&&!d&&!sp)return Promise.resolve();
+  engineCleanup=(async()=>{
+    try{if(h)h.destroy()}catch(e){}
+    try{if(d)d.reset()}catch(e){}
+    if(sp)await Promise.race([sp.destroy().catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
+  })().finally(()=>{engineCleanup=null});
+  return engineCleanup;
 }
 /* Asal play koshish. Browser bina tap ke awaaz wala autoplay rok de
    (jaise ad ke baad ya seedha link khulne par) to mute karke chala do,
@@ -659,23 +670,78 @@ function startResumeWatch(){
   },1200);
 }
 function stopResumeWatch(){clearInterval(resumeWatch);resumeWatch=null}
-async function attemptNative(src,ms){
-  destroyEngines();
+async function attemptNative(src,baseMs,maxMs,token){
+  await destroyEngines();
+  if(token!==playToken)return false;
   video.pause();video.preload='auto';video.src=src;preloadedUrl=src;video.load();
   tryPlay(true);
-  return waitCanPlay(ms);
+  return waitCanPlay(baseMs,maxMs,token);
 }
-async function attemptShaka(url,ms,useProxy=true){
-  const token=playToken;
-  const ok=await Promise.race([playWithShaka(url,token,useProxy),
-    new Promise(r=>setTimeout(()=>r(false),ms))]);
-  if(!ok||token!==playToken)return false;
-  tryPlay(true);
-  return waitCanPlay(Math.max(3000,ms-2000));
+async function attemptShaka(url,baseMs,maxMs,useProxy,token){
+  /* Script load atak jaye to hamesha intezaar nahi */
+  const lib=await Promise.race([ensureShaka(),new Promise(r=>setTimeout(()=>r(false),12000))]);
+  if(token!==playToken)return false;
+  if(!lib||!window.shaka||!shaka.Player.isBrowserSupported())return false;
+  await destroyEngines();
+  if(token!==playToken)return false;
+  let sp=null;
+  try{
+    shaka.polyfill.installAll();
+    video.pause();video.removeAttribute('src');video.load();
+    sp=new shaka.Player();shakaPlayer=sp;
+    sp.configure({
+      streaming:{bufferingGoal:10,rebufferingGoal:1.5,bufferBehind:30,
+        retryParameters:{timeout:12000,maxAttempts:2,baseDelay:400,backoffFactor:2,fuzzFactor:.5}},
+      manifest:{retryParameters:{timeout:12000,maxAttempts:2,baseDelay:400,backoffFactor:2,fuzzFactor:.5}}
+    });
+    await sp.attach(video);
+    if(token!==playToken){await destroyEngines();return false}
+    let loadDone=false,loadOk=false;
+    const loadP=sp.load(useProxy?proxied(url):url).then(()=>{loadDone=true;loadOk=true}).catch(()=>{loadDone=true;loadOk=false});
+    /* Load chalte samay progress dekho: data aa raha ho to mauka do,
+       bilkul na aa raha ho to base samay par band karke dusra rasta lo.
+       Timeout par Shaka ko pakka band karo taaki wo baad me aakar
+       nayi koshish ko hijack na kare. */
+    const start=Date.now();let deadline=start+baseMs,lastBuf=0,lastReady=0;
+    while(!loadDone){
+      await new Promise(r=>setTimeout(r,250));
+      const now=Date.now(),buf=bufferedEnd();
+      if(video.readyState>=3)break;
+      if(buf>lastBuf+0.25||video.readyState>lastReady){
+        lastBuf=Math.max(lastBuf,buf);lastReady=Math.max(lastReady,video.readyState);
+        deadline=Math.min(start+maxMs,Math.max(deadline,now+7000));
+        showLoading(true,'Loading... Buffering');
+      }
+      if(token!==playToken||now>deadline){
+        await destroyEngines();loadP.catch(()=>{});
+        return false;
+      }
+    }
+    if(!loadOk&&video.readyState<3){await destroyEngines();return false}
+    if(token!==playToken){await destroyEngines();return false}
+    preloadedUrl=url;tryPlay(true);
+    const ok=await waitCanPlay(Math.max(8000,baseMs),maxMs,token);
+    if(!ok)await destroyEngines();
+    return ok;
+  }catch(e){
+    if(sp&&shakaPlayer===sp)await destroyEngines();
+    return false;
+  }
 }
-async function playNow(){
+/* Ek samay par ek hi play koshish: loading ke dauraan tap/Play dabane se
+   koshish restart nahi hogi (yahi regression ki ek jad thi). */
+function playNow(){
+  if(!current)return Promise.resolve(false);
+  const key=String(current.id)+'|'+selectedQuality;
+  if(playInFlight&&playInFlightKey===key)return playInFlight;
+  const p=(async()=>{try{return await doPlayNow()}catch(e){playAttempt=false;playerError('slow');return false}})();
+  playInFlight=p;playInFlightKey=key;
+  p.finally(()=>{if(playInFlight===p){playInFlight=null;playInFlightKey=''}});
+  return p;
+}
+async function doPlayNow(){
   const raw=current.playQualities[selectedQuality];
-  if(!raw)return;
+  if(!raw)return false;
   const url=playableUrl(raw);
   const kind=urlKind(raw);
   const token=++playToken;playAttempt=true;playbackStarted=false;
@@ -683,68 +749,87 @@ async function playNow(){
   $('errBox').classList.remove('show');showBigPlay(false);
   showLoading(true,'Loading... Connecting');
   clearTimeout(loadWatchdog);
-  await refreshConfig();
-  if(token!==playToken)return;
+  /* Config ke liye video ko roko mat: default proxy hai hi, 600ms se zyada nahi */
+  await Promise.race([refreshConfig(),new Promise(r=>setTimeout(r,600))]);
+  if(token!==playToken)return false;
   const resume=(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
-  const onMeta=()=>{if(resume&&video.duration&&resume<video.duration-10)try{video.currentTime=resume}catch(e){}};
-  video.addEventListener('loadedmetadata',onMeta);
+  /* Resume-seek pehle frame ke BAAD lagega. Pehle lagane se slow server par
+     beech ki jagah ka data aane tak canplay hi nahi hota tha aur har koshish
+     timeout par haar jaati thi. */
   let ok=false;
-  try{
-    if(kind==='hls'){
-      if(video.canPlayType('application/vnd.apple.mpegurl')){
-        ok=await attemptNative(url,8000);
-      }else{
-        const lib=await ensureHls();
-        if(token!==playToken)return;
-        if(!lib||!window.Hls||!Hls.isSupported()){playerError('unsupported');return}
-        destroyEngines();
+  if(kind==='hls'){
+    if(video.canPlayType('application/vnd.apple.mpegurl')){
+      ok=await attemptNative(url,12000,40000,token);
+      if(!ok&&token===playToken)ok=await attemptNative(proxied(url),12000,40000,token);
+    }else{
+      const lib=await Promise.race([ensureHls(),new Promise(r=>setTimeout(()=>r(false),12000))]);
+      if(token!==playToken)return false;
+      if(lib&&window.Hls&&Hls.isSupported()){
+        await destroyEngines();
+        if(token!==playToken)return false;
         let netRetry=0,mediaRetry=0;
         hls=new Hls({enableWorker:true,capLevelToPlayerSize:true,maxBufferLength:30,maxMaxBufferLength:60,startLevel:-1,backBufferLength:30});
         hls.loadSource(proxied(url));hls.attachMedia(video);preloadedUrl=url;
         hls.on(Hls.Events.ERROR,(e,d)=>{
-          if(!d||!d.fatal||token!==playToken)return;
-          if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;hls.startLoad()}
+          if(!d||!d.fatal||token!==playToken||!hls)return;
+          if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<3){netRetry++;hls.startLoad()}
           else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;hls.recoverMediaError()}
         });
         tryPlay(true);
-        ok=await waitCanPlay(10000);
-        if(!ok&&token===playToken){destroyEngines();ok=await attemptNative(url,6000)}
+        ok=await waitCanPlay(15000,50000,token);
       }
-    }else if(kind==='dash'){
-      const lib=await ensureDash();
-      if(token!==playToken)return;
-      if(!lib||!window.dashjs){playerError('unsupported');return}
-      destroyEngines();
-      dash=dashjs.MediaPlayer().create();
-      dash.updateSettings({streaming:{buffer:{fastSwitchEnabled:true},abr:{autoSwitchBitrate:{video:true}}}});
-      dash.initialize(video,proxied(url),false);
-      preloadedUrl=url;
-      tryPlay(true);
-      ok=await waitCanPlay(10000);
-    }else{
-      /* Nayi strategy: pehle proxy (server browser ko rok nahi payega),
-         atak jaye to turant dusra rasta. Gola zyada der nahi ghoomega. */
-      const chain={
-        mkv:[['shaka',url,12000,true],['native',proxied(url),6000],['native',url,6000]],
-        unknown:[['native',proxied(url),5000],['shaka',url,12000,true],['native',url,5000]],
-        file:[['native',proxied(url),7000],['native',url,7000]],
-        tryfile:[['native',proxied(url),6000],['shaka',url,10000,true],['native',url,6000]],
-        tryhard:[['native',proxied(url),5000],['shaka',url,10000,true]]
-      }[kind]||[['native',proxied(url),7000]];
-      for(const [how,src,ms,useProxy] of chain){
-        if(token!==playToken)return;
-        showLoading(true,'Loading... Connecting');
-        ok=how==='shaka'?await attemptShaka(src,ms,useProxy):await attemptNative(src,ms);
-        if(ok||token!==playToken)break;
+      if(!ok&&token===playToken)ok=await attemptNative(url,12000,40000,token);
+    }
+  }else if(kind==='dash'){
+    const lib=await Promise.race([ensureDash(),new Promise(r=>setTimeout(()=>r(false),12000))]);
+    if(token!==playToken)return false;
+    if(lib&&window.dashjs){
+      for(const src of [proxied(url),url]){
+        if(token!==playToken)return false;
+        await destroyEngines();
+        dash=dashjs.MediaPlayer().create();
+        dash.updateSettings({streaming:{buffer:{fastSwitchEnabled:true},abr:{autoSwitchBitrate:{video:true}}}});
+        dash.initialize(video,src,false);
+        preloadedUrl=url;tryPlay(true);
+        ok=await waitCanPlay(15000,50000,token);
+        if(ok)break;
       }
     }
-  }finally{video.removeEventListener('loadedmetadata',onMeta)}
-  if(token!==playToken)return;
-  if(ok){playbackStarted=true;showLoading(false);await tryPlay(true);updatePlayIcon();scheduleHide()}
-  else playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow');
+  }else{
+    /* Pehle proxy (server browser ko rok nahi payega), atak jaye to dusra rasta.
+       Har raste ko slow server ke liye poora mauka: progress ho raha ho to
+       max samay tak, bilkul na ho raha ho to base samay par dusra rasta.
+       Pakki error par turant dusra rasta (waitCanPlay khud fail-fast karta hai). */
+    const chain={
+      mkv:[['shaka',url,15000,50000,true],['native',proxied(url),12000,40000],['native',url,12000,40000]],
+      unknown:[['native',proxied(url),12000,45000],['shaka',url,15000,50000,true],['native',url,12000,40000]],
+      file:[['native',proxied(url),12000,45000],['native',url,12000,40000]],
+      tryfile:[['native',proxied(url),12000,40000],['shaka',url,15000,45000,true],['native',url,12000,40000]],
+      tryhard:[['native',proxied(url),10000,30000],['shaka',url,15000,40000,true],['native',url,10000,30000]]
+    }[kind]||[['native',proxied(url),12000,45000]];
+    for(const [how,src,baseMs,maxMs,useProxy] of chain){
+      if(token!==playToken)return false;
+      showLoading(true,'Loading... Connecting');
+      ok=how==='shaka'?await attemptShaka(src,baseMs,maxMs,useProxy,token)
+                      :await attemptNative(src,baseMs,maxMs,token);
+      if(ok||token!==playToken)break;
+    }
+  }
+  if(token!==playToken)return false;
+  playAttempt=false;
+  if(ok){
+    playbackStarted=true;showLoading(false);
+    await tryPlay(true);updatePlayIcon();scheduleHide();
+    if(resume&&video.duration&&resume<video.duration-10&&Math.abs(video.currentTime-resume)>3){
+      try{video.currentTime=resume;startResumeWatch();tryPlay(false)}catch(e){}
+    }
+    return true;
+  }
+  playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow');
+  return false;
 }
 function playerError(kind){
-  clearTimeout(loadWatchdog);stopResumeWatch();wantPlay=false;
+  clearTimeout(loadWatchdog);stopResumeWatch();wantPlay=false;playAttempt=false;
   showLoading(false);playbackStarted=false;showBigPlay(true);
   const box=$('errBox');box.classList.add('show');
   const h=box.querySelector('h3'),p=box.querySelector('p');
@@ -813,7 +898,7 @@ function flashCenter(icon){
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),550);
 }
 function togglePlay(){
-  if(!playbackStarted){gateThen(()=>playNow());return}
+  if(!playbackStarted){if(playInFlight||playAttempt){showLoading(true,'Loading... Buffering');return}gateThen(()=>playNow());return}
   if(video.paused){wantPlay=true;userPaused=false;tryPlay(true);flashCenter(ICON_PLAY)}
   else{userPaused=true;wantPlay=false;stopResumeWatch();video.pause();flashCenter(ICON_PAUSE)}
   updatePlayIcon();
