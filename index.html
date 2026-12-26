@@ -152,7 +152,7 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
   <section id="detailView">
     <button class="btn ghost backbtn" onclick="goHome()">&#8592; Back</button>
     <div class="playerwrap" id="playerWrap">
-      <video id="player" playsinline preload="metadata"></video>
+      <video id="player" playsinline preload="none"></video>
       <div class="brightlayer" id="brightLayer"></div>
       <div class="ptop" id="pTop"><span class="ptitle" id="pTitle"></span>
         <button class="pbtn" id="aspectBtn" aria-label="Aspect ratio" title="Aspect"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7z"/></svg></button>
@@ -221,10 +221,11 @@ const CONFIG_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/
 const APP_URL='https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk';
 const demo=[
  {id:'demo1',rank:1,title:'Demo Video 1 — Test Stream',poster:'',subtitle:'2026 • Hindi • 720p',description:'Demo HLS test stream for checking the player.',keywords:['demo','test','stream'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'720p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8','480p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},downloadQualities:{'720p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'}},
- {id:'demo2',rank:2,title:'Demo Video 2 — Sample MP4 Movie',poster:'',subtitle:'2026 • Hindi • 1080p',description:'Demo MP4 test video for checking the player.',keywords:['demo','sample','movie'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'1080p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4','720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4','480p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},downloadQualities:{'720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}},
+ {id:'demo2',rank:2,title:'Demo Video 2 — Sample MP4 Movie',poster:'',subtitle:'2026 • Hindi • 1080p',description:'Demo MP4 test video for checking the player.',keywords:['demo','sample','movie'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'1080p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4','720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4','480p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'}},
  {id:'demo3',rank:3,title:'Demo Video 3 — WebM Test',poster:'',subtitle:'2026 • English • 720p',description:'Demo WebM test video.',keywords:['demo','webm'],languageTag:'English',sections:['new'],playQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'}}
 ];
-let hlsLoading=null,dashLoading=null,shakaLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='',playAttempt=false,shakaTried=false;
+let hlsLoading=null,dashLoading=null,shakaLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='',playAttempt=false,shakaTried=false,playbackStarted=false,configFreshAt=0;
+const DEFAULT_CORS_PROXY='https://trendm-play-proxy.rishisain888.workers.dev/?url={url}';
 let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]};
 let current=null,selectedQuality='',hls=null,dash=null,shakaPlayer=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
 const $=id=>document.getElementById(id);
@@ -303,7 +304,7 @@ async function load(){
       items=(Array.isArray(data)?data:data.videos||[])
         .filter(x=>x&&x.title&&options(x.playQualities).length)
         .sort((a,b)=>(a.rank||999)-(b.rank||999));
-      if(cr&&cr.ok)config=await cr.json();
+      if(cr&&cr.ok){config=await cr.json();configFreshAt=Date.now()}
       try{localStorage.setItem('tmp_list_cache',JSON.stringify({items,config,at:Date.now()}))}catch(e){}
     }
     renderCats();applyView();renderAds();
@@ -350,7 +351,7 @@ function renderQualities(){
   $('qualities').innerHTML=qs.map(([q])=>`<button class="qchip ${q===selectedQuality?'active':''}" onclick="selectQuality('${esc(q)}')">${esc(q)}</button>`).join('');
 }
 function selectQuality(q){
-  if(q===selectedQuality&&video.src){gateThen(()=>playNow());return}
+  if(q===selectedQuality&&playbackStarted){togglePlay();return}
   selectedQuality=q;renderQualities();
   gateThen(()=>playNow());
 }
@@ -390,7 +391,7 @@ function gateThen(action){
 
 /* Player */
 function resetPlayer(){
-  clearInterval(adTimer);clearTimeout(loadWatchdog);playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;
+  clearInterval(adTimer);clearTimeout(loadWatchdog);playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;playbackStarted=false;
   $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
   if(hls){hls.destroy();hls=null}
   if(dash){try{dash.reset()}catch(e){}dash=null}
@@ -398,9 +399,10 @@ function resetPlayer(){
   video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
   $('seekFill').style.width='0%';$('seekKnob').style.left='0%';
   $('timeText').textContent='0:00 / 0:00';
-  updatePlayIcon();showControls(true);
+  updatePlayIcon();showControls(true);showBigPlay(true);
 }
 function stopPlayback(){resetPlayer()}
+function showBigPlay(on){const el=$('centerIcon');if(on&&!playbackStarted){el.innerHTML=ICON_PLAY;el.classList.add('show')}else el.classList.remove('show')}
 function showLoading(on,text){
   $('loadOverlay').style.display=on?'flex':'none';
   $('loadText').style.display=on?'block':'none';
@@ -434,9 +436,20 @@ function urlKind(url){
   return 'unknown';
 }
 function proxied(url){
-  const px=config&&config.corsProxy;
-  if(!px)return url;
+  const px=(config&&config.corsProxy)||DEFAULT_CORS_PROXY;
   return String(px).includes('{url}')?String(px).replace('{url}',encodeURIComponent(url)):String(px)+encodeURIComponent(url);
+}
+/* Purana cached config proxy ko rok na de: play se pehle fresh config,
+   zyada se zyada 2 second intezaar, phir default proxy to hai hi. */
+async function refreshConfig(){
+  if(Date.now()-configFreshAt<60000)return;
+  configFreshAt=Date.now();
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),2000);
+    const r=await fetch(CONFIG_URL+'?t='+Date.now(),{cache:'no-store',signal:ctl.signal});
+    clearTimeout(t);
+    if(r.ok){const c=await r.json();if(c&&typeof c==='object'){config=Object.assign({},config,c);renderAds()}}
+  }catch(e){}
 }
 function ensureDash(){
   if(window.dashjs)return Promise.resolve(true);
@@ -458,7 +471,7 @@ function ensureShaka(){
   });
   return shakaLoading;
 }
-async function playWithShaka(url,token){
+async function playWithShaka(url,token,useProxy=true){
   const ok=await ensureShaka();
   if(token!==playToken)return false;
   if(!ok||!window.shaka||!shaka.Player.isBrowserSupported())return false;
@@ -469,9 +482,13 @@ async function playWithShaka(url,token){
     if(dash){try{dash.reset()}catch(e){}dash=null}
     video.pause();video.removeAttribute('src');video.load();
     shakaPlayer=new shaka.Player();
-    shakaPlayer.addEventListener('error',()=>{if(token===playToken&&video.readyState<3)playerError('unsupported')});
+    shakaPlayer.configure({
+      streaming:{bufferingGoal:12,rebufferingGoal:2,bufferBehind:30,
+        retryParameters:{timeout:10000,maxAttempts:3,baseDelay:400,backoffFactor:2,fuzzFactor:.5}},
+      manifest:{retryParameters:{timeout:10000,maxAttempts:3,baseDelay:400,backoffFactor:2,fuzzFactor:.5}}
+    });
     await shakaPlayer.attach(video);
-    await shakaPlayer.load(proxied(url));
+    await shakaPlayer.load(useProxy?proxied(url):url);
     preloadedUrl=url;
     return token===playToken;
   }catch(e){return false}
@@ -491,74 +508,120 @@ function preloadCurrent(){
   const raw=current.playQualities[selectedQuality];
   const url=playableUrl(raw);
   const kind=urlKind(raw);
-  try{const o=new URL(url).origin;const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}
-  if(kind==='file'||kind==='unknown'){
-    video.preload='auto';video.src=url;preloadedUrl=url;video.load();
-  }else if(kind==='mkv'){ensureShaka()}
-  else if(kind==='tryfile'||kind==='tryhard'){
-    video.preload='metadata';video.src=url;preloadedUrl=url;video.load();
-  }else if(kind==='hls'){ensureHls()}
-  else if(kind==='dash'){ensureDash()}
+  /* Poster dikhao, video src abhi mat lagao: aadha preload atak jata tha
+     aur tap par asal play system chalta hi nahi tha. */
+  if(current.poster)video.poster=current.poster;
+  for(const u of [url,proxied(url)]){
+    try{const o=new URL(u).origin;const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}
+  }
+  refreshConfig();
+  if(kind==='mkv'||kind==='unknown'||kind==='tryfile')ensureShaka();
+  else if(kind==='hls')ensureHls();
+  else if(kind==='dash')ensureDash();
+}
+function waitCanPlay(ms){
+  if(video.readyState>=3)return Promise.resolve(true);
+  return new Promise(res=>{
+    let done=false;
+    const finish=v=>{if(done)return;done=true;clearTimeout(t);
+      video.removeEventListener('canplay',ok);video.removeEventListener('playing',ok);
+      video.removeEventListener('error',bad);res(v)};
+    const ok=()=>finish(true),bad=()=>finish(false);
+    const t=setTimeout(()=>finish(video.readyState>=3),ms);
+    video.addEventListener('canplay',ok);video.addEventListener('playing',ok);
+    video.addEventListener('error',bad);
+  });
+}
+function destroyEngines(){
+  if(hls){hls.destroy();hls=null}
+  if(dash){try{dash.reset()}catch(e){}dash=null}
+  if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
+}
+async function attemptNative(src,ms){
+  destroyEngines();
+  video.pause();video.preload='auto';video.src=src;preloadedUrl=src;video.load();
+  video.play().catch(()=>{});
+  return waitCanPlay(ms);
+}
+async function attemptShaka(url,ms,useProxy=true){
+  const token=playToken;
+  const ok=await Promise.race([playWithShaka(url,token,useProxy),
+    new Promise(r=>setTimeout(()=>r(false),ms))]);
+  if(!ok||token!==playToken)return false;
+  video.play().catch(()=>{});
+  return waitCanPlay(Math.max(3000,ms-2000));
 }
 async function playNow(){
   const raw=current.playQualities[selectedQuality];
   if(!raw)return;
   const url=playableUrl(raw);
   const kind=urlKind(raw);
-  const token=++playToken;playAttempt=true;
-  $('errBox').classList.remove('show');
+  const token=++playToken;playAttempt=true;playbackStarted=false;
+  $('errBox').classList.remove('show');showBigPlay(false);
   showLoading(true,'Loading... Connecting');
   clearTimeout(loadWatchdog);
-  const waitMs=(kind==='tryhard')?6000:(kind==='mkv'||kind==='unknown')?20000:10000;
-  loadWatchdog=setTimeout(()=>{if(token===playToken&&video.readyState<3)playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow')},waitMs);
-  const keepTime=(video.src&&preloadedUrl!==url&&video.currentTime>5)?video.currentTime:0;
-  if(kind==='mkv'){
-    shakaTried=true;
-    const ok=await playWithShaka(url,token);
-    if(token!==playToken)return;
-    if(!ok){playerError('unsupported');return}
-  }else if(kind==='hls'){
-    if(video.canPlayType('application/vnd.apple.mpegurl')){
-      if(preloadedUrl!==url){video.src=url;preloadedUrl=url}
-    }else{
-      const ok=await ensureHls();
-      if(token!==playToken)return;
-      if(!ok||!window.Hls||!Hls.isSupported()){playerError('unsupported');return}
-      if(hls){hls.destroy();hls=null}
-      let netRetry=0,mediaRetry=0;
-      hls=new Hls({enableWorker:true,capLevelToPlayerSize:true,maxBufferLength:30,maxMaxBufferLength:60,startLevel:-1,backBufferLength:30});
-      hls.loadSource(proxied(url));hls.attachMedia(video);preloadedUrl=url;
-      hls.on(Hls.Events.ERROR,(e,d)=>{
-        if(!d||!d.fatal||token!==playToken)return;
-        if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;hls.startLoad()}
-        else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;hls.recoverMediaError()}
-        else playerError('network');
-      });
-    }
-  }else if(kind==='dash'){
-    if(hls){hls.destroy();hls=null}
-    const ok=await ensureDash();
-    if(token!==playToken)return;
-    if(!ok||!window.dashjs){playerError('unsupported');return}
-    if(dash){try{dash.reset()}catch(e){}dash=null}
-    dash=dashjs.MediaPlayer().create();
-    dash.updateSettings({streaming:{buffer:{fastSwitchEnabled:true},abr:{autoSwitchBitrate:{video:true}}}});
-    dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(token===playToken)playerError('network')});
-    dash.initialize(video,proxied(url),false);
-    preloadedUrl=url;
-  }else{
-    if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
-    if(hls){hls.destroy();hls=null}
-    if(dash){try{dash.reset()}catch(e){}dash=null}
-    if(preloadedUrl!==url||!video.src){video.preload='auto';video.src=url;preloadedUrl=url;video.load()}
-  }
-  const resume=keepTime||(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
-  const onMeta=()=>{video.removeEventListener('loadedmetadata',onMeta);if(resume&&video.duration&&resume<video.duration-10)try{video.currentTime=resume}catch(e){}};
+  await refreshConfig();
+  if(token!==playToken)return;
+  const resume=(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
+  const onMeta=()=>{if(resume&&video.duration&&resume<video.duration-10)try{video.currentTime=resume}catch(e){}};
   video.addEventListener('loadedmetadata',onMeta);
-  video.play().catch(()=>{});
+  let ok=false;
+  try{
+    if(kind==='hls'){
+      if(video.canPlayType('application/vnd.apple.mpegurl')){
+        ok=await attemptNative(url,8000);
+      }else{
+        const lib=await ensureHls();
+        if(token!==playToken)return;
+        if(!lib||!window.Hls||!Hls.isSupported()){playerError('unsupported');return}
+        destroyEngines();
+        let netRetry=0,mediaRetry=0;
+        hls=new Hls({enableWorker:true,capLevelToPlayerSize:true,maxBufferLength:30,maxMaxBufferLength:60,startLevel:-1,backBufferLength:30});
+        hls.loadSource(proxied(url));hls.attachMedia(video);preloadedUrl=url;
+        hls.on(Hls.Events.ERROR,(e,d)=>{
+          if(!d||!d.fatal||token!==playToken)return;
+          if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;hls.startLoad()}
+          else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;hls.recoverMediaError()}
+        });
+        video.play().catch(()=>{});
+        ok=await waitCanPlay(10000);
+        if(!ok&&token===playToken){destroyEngines();ok=await attemptNative(url,6000)}
+      }
+    }else if(kind==='dash'){
+      const lib=await ensureDash();
+      if(token!==playToken)return;
+      if(!lib||!window.dashjs){playerError('unsupported');return}
+      destroyEngines();
+      dash=dashjs.MediaPlayer().create();
+      dash.updateSettings({streaming:{buffer:{fastSwitchEnabled:true},abr:{autoSwitchBitrate:{video:true}}}});
+      dash.initialize(video,proxied(url),false);
+      preloadedUrl=url;
+      video.play().catch(()=>{});
+      ok=await waitCanPlay(10000);
+    }else{
+      /* Nayi strategy: pehle proxy (server browser ko rok nahi payega),
+         atak jaye to turant dusra rasta. Gola zyada der nahi ghoomega. */
+      const chain={
+        mkv:[['shaka',url,12000,true],['native',proxied(url),6000],['native',url,6000]],
+        unknown:[['native',proxied(url),5000],['shaka',url,12000,true],['native',url,5000]],
+        file:[['native',proxied(url),7000],['native',url,7000]],
+        tryfile:[['native',proxied(url),6000],['shaka',url,10000,true],['native',url,6000]],
+        tryhard:[['native',proxied(url),5000],['shaka',url,10000,true]]
+      }[kind]||[['native',proxied(url),7000]];
+      for(const [how,src,ms,useProxy] of chain){
+        if(token!==playToken)return;
+        showLoading(true,'Loading... Connecting');
+        ok=how==='shaka'?await attemptShaka(src,ms,useProxy):await attemptNative(src,ms);
+        if(ok||token!==playToken)break;
+      }
+    }
+  }finally{video.removeEventListener('loadedmetadata',onMeta)}
+  if(token!==playToken)return;
+  if(ok){playbackStarted=true;showLoading(false);video.play().catch(()=>{});updatePlayIcon();scheduleHide()}
+  else playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow');
 }
 function playerError(kind){
-  clearTimeout(loadWatchdog);showLoading(false);
+  clearTimeout(loadWatchdog);showLoading(false);playbackStarted=false;showBigPlay(true);
   const box=$('errBox');box.classList.add('show');
   const h=box.querySelector('h3'),p=box.querySelector('p');
   if(kind==='unsupported'){h.textContent='This format plays in the app';p.textContent='This video format cannot play in a browser. It will play smoothly in the TrendM Play app.'}
@@ -568,24 +631,9 @@ function playerError(kind){
 }
 $('retryBtn').onclick=e=>{e.stopPropagation();preloadedUrl='';gateThen(()=>playNow())};
 $('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;showControls(true);scheduleHide()};
-video.addEventListener('error',async()=>{
-  if(!playAttempt||shakaPlayer)return;
-  if(!(video.src||hls||dash))return;
-  if(video.readyState>=3)return;
-  const raw=current?current.playQualities[selectedQuality]:'';
-  const k=urlKind(raw);
-  if(k==='unknown'&&!shakaTried){
-    shakaTried=true;const token=playToken;
-    showLoading(true,'Loading... Connecting');
-    const ok=await playWithShaka(playableUrl(raw),token);
-    if(token!==playToken)return;
-    if(ok){video.play().catch(()=>{});return}
-    playerError('unsupported');return;
-  }
-  playerError(k==='tryfile'||k==='tryhard'||k==='mkv'?'unsupported':'network');
-});
+/* error par attempt chain khud dusra rasta legi, yahan kuch nahi */
 let waitTimer=null;video.addEventListener('waiting',()=>{clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(!video.paused)showLoading(true,'Loading... Buffering')},350)});
-video.addEventListener('playing',()=>{clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);updatePlayIcon();scheduleHide()});
+video.addEventListener('playing',()=>{playbackStarted=true;clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);showBigPlay(false);updatePlayIcon();scheduleHide()});
 video.addEventListener('canplay',()=>{clearTimeout(waitTimer);showLoading(false)});
 video.addEventListener('pause',()=>{updatePlayIcon();showControls(true);saveResume()});
 video.addEventListener('ended',()=>{updatePlayIcon();showControls(true);try{localStorage.removeItem('tmp_resume_'+current.id)}catch(e){}});
@@ -606,7 +654,7 @@ function flashCenter(icon){
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),550);
 }
 function togglePlay(){
-  if(!video.src&&!hls&&!shakaPlayer){gateThen(()=>playNow());return}
+  if(!playbackStarted){gateThen(()=>playNow());return}
   if(video.paused){video.play().catch(()=>{});flashCenter(ICON_PLAY)}
   else{video.pause();flashCenter(ICON_PAUSE)}
   updatePlayIcon();
@@ -662,6 +710,7 @@ $('playerWrap').addEventListener('click',e=>{
     seekBy(x<0.5?-10:10);lastTap=0;showControls(true);scheduleHide();return;
   }
   lastTap=now;lastTapX=x;
+  if(!playbackStarted||video.paused){lastTap=0;togglePlay();showControls(true);scheduleHide();return}
   setTimeout(()=>{if(lastTap===now){togglePlay();showControls(true);scheduleHide()}},300);
 });
 function showControls(stick){
