@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrendM Play</title>
+<meta name="description" content="TrendM Play - watch and download in quality.">
+<style>
+:root{--bg:#0b0b12;--card:#171724;--text:#fff;--muted:#aaaabe;--accent:#7c3aed;--accent2:#06b6d4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,18,.94);padding:14px 18px;display:flex;gap:14px;align-items:center;justify-content:space-between}
+.logo{font-size:24px;font-weight:800}.logo span{color:var(--accent2)}
+.search{flex:1;max-width:560px}.search input{width:100%;padding:12px 16px;border-radius:999px;border:1px solid #33334a;background:#151522;color:#fff}
+.btn{border:0;border-radius:999px;padding:11px 18px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+main{max-width:1280px;margin:auto;padding:18px}.hero{padding:34px 22px;border-radius:24px;background:linear-gradient(120deg,#25104d,#083344);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.card{background:var(--card);border-radius:16px;overflow:hidden;cursor:pointer}.card img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#222;display:block}
+.card .info{padding:10px}.title{font-weight:700;line-height:1.3}.sub{color:var(--muted);font-size:13px;margin-top:5px}.tag{display:inline-block;background:#26334d;padding:3px 8px;border-radius:999px;font-size:12px;margin-top:7px}
+.ad{border:1px dashed #55556f;border-radius:14px;padding:16px;text-align:center;color:var(--muted);margin:18px 0}
+dialog{border:0;border-radius:20px;background:#141422;color:#fff;width:min(920px,94vw);padding:0}dialog::backdrop{background:rgba(0,0,0,.75)}
+.detail{padding:18px}video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px}.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.chip{border:1px solid #44445f;background:#202033;color:#fff;border-radius:999px;padding:9px 14px;cursor:pointer}.chip.active{background:var(--accent)}
+.close{float:right}.muted{color:var(--muted)}@media(max-width:640px){header{align-items:flex-start;flex-wrap:wrap}.search{order:3;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TrendM <span>Play</span></div>
+  <div class="search"><input id="search" placeholder="Search movies..."></div>
+  <a class="btn" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App</a>
+</header>
+<main>
+  <section class="hero"><h1>Watch in Quality</h1><p class="muted">Same list as the TrendM Play app. New posts appear here automatically.</p></section>
+  <div id="adTop"></div>
+  <h2>Trending</h2>
+  <div id="status" class="muted">Loading...</div>
+  <section id="grid" class="grid"></section>
+  <div id="adBottom"></div>
+</main>
+<dialog id="dialog"><div class="detail">
+  <button class="chip close" onclick="closeDetail()">Close</button>
+  <h2 id="dTitle"></h2><p id="dSub" class="muted"></p>
+  <video id="player" controls playsinline></video>
+  <div id="adGate" class="ad" hidden></div>
+  <h3>Select Quality</h3><div id="qualities" class="row"></div>
+  <div class="row"><button class="btn" id="playBtn">Play</button><a class="btn" id="downloadBtn" href="#" target="_blank" rel="noopener">Download</a></div>
+  <p id="dDesc" class="muted"></p>
+</div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script>
+const LIST_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/list.json';
+const CONFIG_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/config.json';
+const demo=[{id:'demo1',rank:1,title:'Demo Video 1 — Test Stream',poster:'',subtitle:'2026 • Hindi • 720p',description:'Demo test video.',keywords:['demo','test'],languageTag:'Hindi',sections:['trending'],playQualities:{'720p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},downloadQualities:{'720p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'}},{id:'demo2',rank:2,title:'Demo Video 2 — Sample MP4',poster:'',subtitle:'2026 • Hindi • 720p',description:'Demo test video.',keywords:['demo','sample'],languageTag:'Hindi',sections:['trending'],playQualities:{'720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},downloadQualities:{'720p':'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}}];
+let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]},current=null,selectedQuality='',hls=null,adTimer=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function options(map){const order=['1080p','720p','480p'];const out=[];for(const q of order)if(map?.[q])out.push([q,map[q]]);for(const [q,u] of Object.entries(map||{}))if(!order.includes(q)&&u)out.push([q,u]);return out}
+function normalize(s){return String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function score(item,q){const fields=[item.title,item.subtitle,...(item.keywords||[])].map(normalize);let s=0;for(const f of fields){if(f===q)s+=300;else if(f.startsWith(q))s+=200;else if(f.includes(q))s+=100;for(const t of q.split(' '))if(t&&f.split(' ').some(x=>x.startsWith(t)||t.startsWith(x)))s+=40}return s}
+function render(list){$('grid').innerHTML=list.map((x,i)=>`<article class="card" onclick="openDetail(${items.indexOf(x)})">${x.poster?`<img loading="lazy" src="${esc(x.poster)}" alt="">`:'<img alt="">'}<div class="info"><div class="title">#${esc(x.rank||i+1)} ${esc(x.title)}</div><div class="sub">${esc(x.subtitle||'')}</div><span class="tag">${esc(x.languageTag||'Hindi')}</span></div></article>`).join('');$('status').textContent=list.length?'':'No videos found.'}
+function adsOff(){return config.allAdsOff||config.adMode==='band'}
+function renderAds(){if(adsOff())return;const ads=(config.ads||[]).filter(a=>a.enabled);for(const [id,place] of [['adTop','home_top'],['adBottom','home_bottom']]){const a=ads.find(x=>x.placement===place);if(a)$(id).innerHTML=`<div class="ad">Advertisement<br>${esc(a.title||a.type)}</div>`}}
+async function load(){const isDemo=new URLSearchParams(location.search).has('demo');try{if(isDemo){items=demo}else{const [lr,cr]=await Promise.all([fetch(LIST_URL+'?t='+Date.now(),{cache:'no-store'}),fetch(CONFIG_URL+'?t='+Date.now(),{cache:'no-store'}).catch(()=>null)]);const data=await lr.json();items=(Array.isArray(data)?data:data.videos||[]).filter(x=>x.title&&options(x.playQualities).length).sort((a,b)=>(a.rank||999)-(b.rank||999));if(cr?.ok)config=await cr.json()}render(items);renderAds()}catch(e){$('status').textContent='List load nahi hui. Internet check karke refresh karo.'}}
+$('search').addEventListener('input',e=>{const q=normalize(e.target.value);render(q?items.map(x=>[x,score(x,q)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]):items)});
+function openDetail(i){current=items[i];const qs=options(current.playQualities);selectedQuality=qs[0]?.[0]||'';$('dTitle').textContent=current.title;$('dSub').textContent=current.subtitle||'';$('dDesc').textContent=current.description||'';$('qualities').innerHTML=qs.map(([q])=>`<button class="chip ${q===selectedQuality?'active':''}" onclick="selectQuality('${esc(q)}')">${esc(q)}</button>`).join('');updateDownload();$('dialog').showModal()}
+function selectQuality(q){selectedQuality=q;document.querySelectorAll('#qualities .chip').forEach(b=>b.classList.toggle('active',b.textContent===q));updateDownload();gateThenPlay()}
+function updateDownload(){const d=Object.fromEntries(options(current.downloadQualities));$('downloadBtn').href=d[selectedQuality]||current.playQualities[selectedQuality]||'#'}
+function gateThenPlay(){if(adsOff())return playNow();let left=Number(config.adSeconds||30);const gate=$('adGate');gate.hidden=false;clearInterval(adTimer);const tick=()=>{gate.innerHTML=`<b>Watch One Ad Only</b><br>Video starts in ${left} seconds. Please keep this tab open.`;if(left--<=0){clearInterval(adTimer);gate.hidden=true;playNow()}};tick();adTimer=setInterval(()=>{if(!document.hidden)tick()},1000)}
+$('playBtn').onclick=gateThenPlay;
+function playNow(){const url=current.playQualities[selectedQuality];const video=$('player');if(hls){hls.destroy();hls=null}if(/\.m3u8($|\?)/i.test(url)&&window.Hls?.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(video)}else{video.src=url}video.play().catch(()=>{})}
+function closeDetail(){clearInterval(adTimer);const v=$('player');v.pause();v.removeAttribute('src');v.load();if(hls)hls.destroy();$('dialog').close()}
+load();
+</script>
+</body>
+</html>
