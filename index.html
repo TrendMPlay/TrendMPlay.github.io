@@ -125,6 +125,92 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
 @media(max-width:640px),(max-height:500px){.volrange{display:none}.ptime{font-size:12px}.pbtn{padding:6px}.pbtn svg{width:22px;height:22px}}
 .playerwrap.locked .pcontrols,.playerwrap.locked .ptop{opacity:0!important;pointer-events:none!important}
 .playerwrap.ctrlhidden{cursor:none}
+
+/* ===== Color grading + UI detailing (professional polish) ===== */
+:root{--bg:#07070e;--card:#141422;--card2:#1c1c2e;--muted:#a9a9c2;--accent:#8b5cf6;--accent2:#22d3ee;--line:rgba(255,255,255,.09)}
+body{background:radial-gradient(900px 480px at 15% -10%,rgba(124,58,237,.20),transparent 60%),radial-gradient(800px 420px at 95% 0%,rgba(6,182,212,.14),transparent 55%),var(--bg);background-attachment:fixed}
+::selection{background:rgba(34,211,238,.35)}
+header{background:rgba(8,8,16,.88);border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.logo{letter-spacing:-.02em}
+.logo span{background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.search input{background:rgba(255,255,255,.05);border-color:var(--line);transition:border-color .2s,box-shadow .2s,background .2s}
+.search input:focus{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 3px rgba(34,211,238,.16);background:rgba(255,255,255,.07)}
+.btn{background:linear-gradient(90deg,#7c3aed,#0891b2);box-shadow:0 6px 18px rgba(124,58,237,.30);transition:transform .15s,box-shadow .2s,filter .2s}
+.btn.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);box-shadow:none}
+.btn:focus-visible,.chip:focus-visible,.qchip:focus-visible,.pbtn:focus-visible,.card:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.hero{background:linear-gradient(120deg,rgba(76,29,149,.85),rgba(8,47,73,.85));border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12)}
+.hero h1{letter-spacing:-.02em}
+.chip,.qchip{transition:background .2s,border-color .2s,transform .15s}
+.chip:active,.qchip:active{transform:scale(.96)}
+h2.sec{letter-spacing:-.01em}
+.card{background:linear-gradient(180deg,#171728,#12121f);border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.32);animation:fadeUp .38s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.posterwrap{background:linear-gradient(155deg,#31205e,#0b3040)}
+.posterwrap img{transition:opacity .3s,transform .45s ease}
+.card .info{padding:11px 12px 13px}
+.title{letter-spacing:-.01em}
+.langtag,.qtag{backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
+.trend .num{-webkit-text-stroke:2px rgba(34,211,238,.85);text-shadow:0 8px 24px rgba(6,182,212,.25)}
+.playerwrap{border:1px solid rgba(255,255,255,.10);box-shadow:0 22px 54px rgba(0,0,0,.5)}
+.playerwrap:fullscreen,.playerwrap:-webkit-full-screen{border:0;box-shadow:none}
+#detailView{animation:fadeUp .32s ease both}
+#dTitle{letter-spacing:-.02em;font-size:clamp(22px,4vw,30px)}
+.actionrow .btn{min-width:0}
+.gate,.errbox{background:radial-gradient(600px 320px at 50% 35%,rgba(124,58,237,.28),transparent 65%),rgba(5,5,12,.96)}
+@media(hover:hover) and (min-width:769px){
+  .card:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(0,0,0,.45)}
+  .card:hover .posterwrap img{transform:scale(1.05)}
+  .btn:hover{filter:brightness(1.1);box-shadow:0 10px 24px rgba(124,58,237,.4)}
+  .btn.ghost:hover{background:rgba(255,255,255,.1);box-shadow:none}
+  .chip:hover,.qchip:hover{border-color:rgba(34,211,238,.55)}
+}
+@media(prefers-reduced-motion:reduce){.card,#detailView{animation:none}.posterwrap img,.btn,.chip,.qchip{transition:none}}
+
+/* ===== Player buttons: har view me sahi, kata hua nahi ===== */
+.prow{flex-wrap:nowrap;overflow:visible}
+.pspacer{min-width:4px}
+.ptime{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.speedsel{max-width:60px}
+.pbtn{border-radius:12px;transition:background .15s,transform .12s}
+.pbtn:active{transform:scale(.92)}
+/* Desktop */
+@media(min-width:1024px){
+  .pbtn{min-width:44px;min-height:44px}.pbtn svg{width:26px;height:26px}
+  .ptime{font-size:14px}.volrange{width:84px;flex-basis:84px}
+  .pcontrols{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+}
+/* Mobile portrait */
+@media(max-width:640px){
+  .pbtn{min-width:36px;min-height:36px;padding:6px}
+  .pcontrols{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .actionrow .btn{padding:13px 10px;font-size:15px}
+}
+@media(max-width:420px){
+  .logo{font-size:20px}.btn.dlapp{font-size:12px;padding:7px 10px}
+  #pipBtn{display:none} /* chhoti screen par jagah bachao, baaki saare button rahenge */
+  .pbtn{min-width:36px;min-height:36px;padding:5px}.pbtn svg{width:21px;height:21px}
+  .prow{gap:1px}.ptime{font-size:11.5px}
+  .speedsel{font-size:12px;padding:6px 2px;max-width:50px}
+  .seekbar .track{margin:0 4px}
+  .ptop .pbtn{min-width:36px;min-height:36px}
+}
+/* Bahut chhoti screen (320px): peeche/aage button chhupao (double-tap seek hai),
+   taaki play/volume/fullscreen kata hua na lage */
+@media(max-width:340px){
+  #back10Btn,#fwd10Btn{display:none}
+  .logo{font-size:18px}.btn.dlapp{font-size:11px;padding:6px 8px}
+  .actionrow .btn{font-size:14px;padding:12px 6px}
+}
+/* Mobile landscape: player screen ke andar, button dikhai dein */
+@media(orientation:landscape) and (max-height:500px){
+  .playerwrap{width:min(100%,calc((100dvh - 28px)*16/9));max-height:calc(100dvh - 28px);margin-inline:auto}
+  .playerwrap:fullscreen,.playerwrap:-webkit-full-screen{width:100vw;max-height:none;margin:0}
+  .pbtn{min-width:36px;min-height:36px;padding:5px}.pbtn svg{width:21px;height:21px}
+  .pcontrols{padding-top:18px}
+  .ptop{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:16px}
+  .ptitle{font-size:15px}
+  .ptime{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -230,6 +316,9 @@ let hlsLoading=null,dashLoading=null,shakaLoading=null,playToken=0,loadWatchdog=
 const DEFAULT_CORS_PROXY='https://trendm-play-proxy.rishisain888.workers.dev/?url={url}';
 let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]};
 let current=null,selectedQuality='',hls=null,dash=null,shakaPlayer=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
+/* wantPlay = user video chalana chahta hai; userPaused = khud pause kiya.
+   Seek/buffering ke baad sirf tabhi auto-resume hoga jab wantPlay ho aur khud pause na kiya ho. */
+let wantPlay=false,userPaused=false,isBuffering=false,isSeeking=false,resumeWatch=null;
 const $=id=>document.getElementById(id);
 const video=$('player');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -335,6 +424,10 @@ function openDetail(id,fromHash){
   window.scrollTo(0,0);
   if(!fromHash)history.pushState(null,'','#v='+encodeURIComponent(x.id));
   resetPlayer();preloadCurrent();
+  /* Movie par click karte hi automatic play: Play button dabana nahi padega.
+     Ad gate ka niyam barkarar — ads on hon to pehle ad, phir automatic play;
+     ads off hon to seedha automatic play. Download alag choice hai, button waisa hi hai. */
+  gateThen(()=>playNow());
 }
 function goHome(){
   stopPlayback();
@@ -393,7 +486,9 @@ function gateThen(action){
 
 /* Player */
 function resetPlayer(){
-  clearInterval(adTimer);clearTimeout(loadWatchdog);playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;playbackStarted=false;
+  clearInterval(adTimer);clearTimeout(loadWatchdog);clearInterval(resumeWatch);resumeWatch=null;
+  gateAction=null;wantPlay=false;userPaused=false;isBuffering=false;isSeeking=false;
+  playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;playbackStarted=false;
   $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
   if(hls){hls.destroy();hls=null}
   if(dash){try{dash.reset()}catch(e){}dash=null}
@@ -539,10 +634,35 @@ function destroyEngines(){
   if(dash){try{dash.reset()}catch(e){}dash=null}
   if(shakaPlayer){const sp=shakaPlayer;shakaPlayer=null;sp.destroy().catch(()=>{})}
 }
+/* Asal play koshish. Browser bina tap ke awaaz wala autoplay rok de
+   (jaise ad ke baad ya seedha link khulne par) to mute karke chala do,
+   taaki video ruke nahi; user speaker dabakar awaaz la sakta hai. */
+async function tryPlay(allowMuted){
+  if(!wantPlay||userPaused||video.ended)return false;
+  try{await video.play();return true}catch(e){
+    if(allowMuted&&e&&e.name==='NotAllowedError'&&!video.muted){
+      video.muted=true;$('muteBtn').style.opacity='.45';hud('Sound off — tap speaker for sound');
+      try{await video.play();return true}catch(_){return false}
+    }
+    return false;
+  }
+}
+/* Buffering/seek ke dauraan nazar rakho: data aate hi khud play ho jaye,
+   user ko play click na karna pade. Khud pause kiya ho to nahi chalega. */
+function startResumeWatch(){
+  clearInterval(resumeWatch);
+  resumeWatch=setInterval(()=>{
+    if(!wantPlay||userPaused||video.ended||$('detailView').style.display!=='block'){
+      clearInterval(resumeWatch);resumeWatch=null;return;
+    }
+    if(video.paused&&playbackStarted)tryPlay(false);
+  },1200);
+}
+function stopResumeWatch(){clearInterval(resumeWatch);resumeWatch=null}
 async function attemptNative(src,ms){
   destroyEngines();
   video.pause();video.preload='auto';video.src=src;preloadedUrl=src;video.load();
-  video.play().catch(()=>{});
+  tryPlay(true);
   return waitCanPlay(ms);
 }
 async function attemptShaka(url,ms,useProxy=true){
@@ -550,7 +670,7 @@ async function attemptShaka(url,ms,useProxy=true){
   const ok=await Promise.race([playWithShaka(url,token,useProxy),
     new Promise(r=>setTimeout(()=>r(false),ms))]);
   if(!ok||token!==playToken)return false;
-  video.play().catch(()=>{});
+  tryPlay(true);
   return waitCanPlay(Math.max(3000,ms-2000));
 }
 async function playNow(){
@@ -559,6 +679,7 @@ async function playNow(){
   const url=playableUrl(raw);
   const kind=urlKind(raw);
   const token=++playToken;playAttempt=true;playbackStarted=false;
+  wantPlay=true;userPaused=false;isBuffering=false;isSeeking=false;
   $('errBox').classList.remove('show');showBigPlay(false);
   showLoading(true,'Loading... Connecting');
   clearTimeout(loadWatchdog);
@@ -585,7 +706,7 @@ async function playNow(){
           if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;hls.startLoad()}
           else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;hls.recoverMediaError()}
         });
-        video.play().catch(()=>{});
+        tryPlay(true);
         ok=await waitCanPlay(10000);
         if(!ok&&token===playToken){destroyEngines();ok=await attemptNative(url,6000)}
       }
@@ -598,7 +719,7 @@ async function playNow(){
       dash.updateSettings({streaming:{buffer:{fastSwitchEnabled:true},abr:{autoSwitchBitrate:{video:true}}}});
       dash.initialize(video,proxied(url),false);
       preloadedUrl=url;
-      video.play().catch(()=>{});
+      tryPlay(true);
       ok=await waitCanPlay(10000);
     }else{
       /* Nayi strategy: pehle proxy (server browser ko rok nahi payega),
@@ -619,11 +740,12 @@ async function playNow(){
     }
   }finally{video.removeEventListener('loadedmetadata',onMeta)}
   if(token!==playToken)return;
-  if(ok){playbackStarted=true;showLoading(false);video.play().catch(()=>{});updatePlayIcon();scheduleHide()}
+  if(ok){playbackStarted=true;showLoading(false);await tryPlay(true);updatePlayIcon();scheduleHide()}
   else playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow');
 }
 function playerError(kind){
-  clearTimeout(loadWatchdog);showLoading(false);playbackStarted=false;showBigPlay(true);
+  clearTimeout(loadWatchdog);stopResumeWatch();wantPlay=false;
+  showLoading(false);playbackStarted=false;showBigPlay(true);
   const box=$('errBox');box.classList.add('show');
   const h=box.querySelector('h3'),p=box.querySelector('p');
   if(kind==='unsupported'){h.textContent='This format plays in the app';p.textContent='This video format cannot play in a browser. It will play smoothly in the TrendM Play app.'}
@@ -632,13 +754,48 @@ function playerError(kind){
   else{h.textContent='This video could not play in the browser';p.textContent='It will play smoothly in the TrendM Play app.'}
 }
 $('retryBtn').onclick=e=>{e.stopPropagation();preloadedUrl='';gateThen(()=>playNow())};
-$('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;showControls(true);scheduleHide()};
+$('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;$('muteBtn').style.opacity=video.muted?'.45':'1';if(!video.muted&&wantPlay)tryPlay(false);showControls(true);scheduleHide()};
 /* error par attempt chain khud dusra rasta legi, yahan kuch nahi */
-let waitTimer=null;video.addEventListener('waiting',()=>{clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(!video.paused)showLoading(true,'Loading... Buffering')},350)});
-video.addEventListener('playing',()=>{playbackStarted=true;clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);showBigPlay(false);updatePlayIcon();scheduleHide()});
-video.addEventListener('canplay',()=>{clearTimeout(waitTimer);showLoading(false)});
-video.addEventListener('pause',()=>{updatePlayIcon();showControls(true);saveResume()});
-video.addEventListener('ended',()=>{updatePlayIcon();showControls(true);try{localStorage.removeItem('tmp_resume_'+current.id)}catch(e){}});
+/* Seek/buffering ke baad automatic wapas play: data aate hi (canplay/seeked)
+   aur beech-beech me (resume watch) khud play koshish hogi.
+   User ko play click nahi karna padega. Khud pause kiya ho to nahi chalega. */
+let waitTimer=null;
+video.addEventListener('waiting',()=>{
+  isBuffering=true;
+  clearTimeout(waitTimer);
+  waitTimer=setTimeout(()=>{if(wantPlay&&!userPaused)showLoading(true,'Loading... Buffering')},350);
+  if(wantPlay&&!userPaused&&playbackStarted)startResumeWatch();
+});
+video.addEventListener('stalled',()=>{
+  isBuffering=true;
+  if(wantPlay&&!userPaused&&playbackStarted){showLoading(true,'Loading... Buffering');startResumeWatch();tryPlay(false)}
+});
+video.addEventListener('seeking',()=>{
+  isSeeking=true;
+  if(wantPlay&&!userPaused&&playbackStarted)startResumeWatch();
+});
+video.addEventListener('seeked',()=>{
+  isSeeking=false;
+  if(wantPlay&&!userPaused&&playbackStarted){
+    if(video.readyState>=3){isBuffering=false;showLoading(false)}
+    tryPlay(false);
+  }
+});
+video.addEventListener('playing',()=>{playbackStarted=true;isBuffering=false;isSeeking=false;stopResumeWatch();clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);showBigPlay(false);updatePlayIcon();scheduleHide()});
+video.addEventListener('canplay',()=>{
+  clearTimeout(waitTimer);isBuffering=false;showLoading(false);
+  if(wantPlay&&!userPaused&&playbackStarted&&video.paused)tryPlay(false);
+});
+video.addEventListener('pause',()=>{
+  updatePlayIcon();saveResume();
+  if(userPaused||!wantPlay){stopResumeWatch();showControls(true)}
+  else if(playbackStarted&&(isBuffering||isSeeking))startResumeWatch();
+  else showControls(true);
+});
+video.addEventListener('ended',()=>{wantPlay=false;stopResumeWatch();updatePlayIcon();showControls(true);try{localStorage.removeItem('tmp_resume_'+current.id)}catch(e){}});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&wantPlay&&!userPaused&&playbackStarted&&video.paused)tryPlay(false);
+});
 function saveResume(){if(current&&video.duration>0){try{localStorage.setItem('tmp_resume_'+current.id,JSON.stringify({t:video.currentTime,d:video.duration}))}catch(e){}}}
 let lastSave=0;
 video.addEventListener('timeupdate',()=>{
@@ -657,8 +814,8 @@ function flashCenter(icon){
 }
 function togglePlay(){
   if(!playbackStarted){gateThen(()=>playNow());return}
-  if(video.paused){video.play().catch(()=>{});flashCenter(ICON_PLAY)}
-  else{video.pause();flashCenter(ICON_PAUSE)}
+  if(video.paused){wantPlay=true;userPaused=false;tryPlay(true);flashCenter(ICON_PLAY)}
+  else{userPaused=true;wantPlay=false;stopResumeWatch();video.pause();flashCenter(ICON_PAUSE)}
   updatePlayIcon();
 }
 $('playPauseBtn').onclick=e=>{e.stopPropagation();togglePlay();showControls(true);scheduleHide()};
@@ -666,7 +823,10 @@ $('back10Btn').onclick=e=>{e.stopPropagation();seekBy(-10)};
 $('fwd10Btn').onclick=e=>{e.stopPropagation();seekBy(10)};
 function seekBy(sec){
   if(!video.duration)return;
+  const wasPlaying=!video.paused||wantPlay;
   video.currentTime=Math.min(Math.max(0,video.currentTime+sec),video.duration);
+  /* Chalti video seek ki hai to buffering ke baad khud wapas play hogi */
+  if(wasPlaying&&playbackStarted){wantPlay=true;userPaused=false;startResumeWatch();tryPlay(false)}
   const hint=sec<0?$('seekLeft'):$('seekRight');
   hint.classList.add('show');clearTimeout(hint._t);hint._t=setTimeout(()=>hint.classList.remove('show'),500);
 }
@@ -751,18 +911,20 @@ $('playerWrap').addEventListener('pointermove',e=>{
 });
 /* Seek bar drag (mouse + touch), page does not move while dragging */
 (function(){
-  const bar=$('seekBar');let dragging=false;
+  const bar=$('seekBar');let dragging=false,dragWasPlaying=false;
   const pos=e=>{
     const r=bar.getBoundingClientRect();
     const cx=e.touches?e.touches[0].clientX:e.clientX;
     return Math.min(1,Math.max(0,(cx-r.left)/r.width));
   };
   const draw=p=>{$('seekFill').style.width=(p*100)+'%';$('seekKnob').style.left=(p*100)+'%'};
-  const start=e=>{dragging=true;draw(pos(e));e.preventDefault()};
+  const start=e=>{dragging=true;dragWasPlaying=!video.paused||wantPlay;draw(pos(e));e.preventDefault()};
   const move=e=>{if(dragging){draw(pos(e));e.preventDefault()}};
   const end=e=>{
     if(!dragging)return;dragging=false;
     if(video.duration)video.currentTime=pos(e.changedTouches?{touches:e.changedTouches}:e)*video.duration;
+    /* Seek ke baad buffering ho to khud wapas play, click nahi karna padega */
+    if(dragWasPlaying&&playbackStarted){wantPlay=true;userPaused=false;startResumeWatch();tryPlay(false)}
   };
   bar.addEventListener('mousedown',start);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
   bar.addEventListener('touchstart',start,{passive:false});
@@ -829,6 +991,7 @@ video.addEventListener('volumechange',()=>{$('volRange').value=video.muted?0:vid
     if(mode==='seek'&&start&&video.duration){
       const r=w.getBoundingClientRect(),delta=(e.clientX-start.x)/r.width*90;
       video.currentTime=Math.min(video.duration,Math.max(0,start.ct+delta));
+      if(wantPlay&&playbackStarted){userPaused=false;startResumeWatch();tryPlay(false)}
       w.dataset.suppressClick='1';setTimeout(()=>delete w.dataset.suppressClick,350);
     }
     if(mode==='bright'||mode==='vol'||mode==='pinch'){w.dataset.suppressClick='1';setTimeout(()=>delete w.dataset.suppressClick,350)}
