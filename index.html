@@ -65,19 +65,19 @@ h2.sec{margin:20px 0 12px;font-size:20px}
 .loadtext{position:absolute;left:0;right:0;bottom:64px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}
 .seekhint{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.5);border-radius:999px;padding:10px 16px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
 .seekhint.show{opacity:1}
-.pcontrols{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.85));transition:opacity .25s}
-.pcontrols.hide{opacity:0;pointer-events:none}
+.pcontrols{position:absolute;left:0;right:0;bottom:0;padding:30px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.88));transition:opacity .25s,transform .25s;z-index:4}
+.pcontrols.hide{opacity:0;pointer-events:none;transform:translateY(8px)}
 .seekbar{width:100%;height:22px;display:flex;align-items:center;cursor:pointer;touch-action:none}
-.seekbar .track{position:relative;flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.3)}
+.seekbar .track{position:relative;flex:1;height:5px;margin:0 8px;border-radius:99px;background:rgba(255,255,255,.3)}
 .seekbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--red);width:0%}
 .seekbar .knob{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%);left:0%}
-.prow{display:flex;align-items:center;gap:6px}
-.pbtn{background:none;border:0;color:#fff;cursor:pointer;padding:8px;border-radius:10px;display:inline-flex;align-items:center}
+.prow{display:flex;align-items:center;gap:4px;min-width:0}
+.pbtn{background:none;border:0;color:#fff;cursor:pointer;padding:8px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:40px;min-height:40px}
 .pbtn svg{width:24px;height:24px;fill:#fff}
 .pbtn:active{background:rgba(255,255,255,.15)}
 .ptime{font-size:13px;color:#eee;white-space:nowrap}
 .pspacer{flex:1}
-.speedsel{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px;font-size:13px}
+.speedsel{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 4px;font-size:13px;flex:0 0 auto}
 .gate{position:absolute;inset:0;background:rgba(5,5,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;z-index:5}
 .gate.show{display:flex}
 .gate h3{margin:0;font-size:22px}
@@ -111,18 +111,20 @@ footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;bor
 .playerwrap:fullscreen,.playerwrap:-webkit-full-screen{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border-radius:0;background:#000}
 .playerwrap:fullscreen video,.playerwrap:-webkit-full-screen video{width:100%;height:100%}
 .playerwrap:fullscreen .pcontrols,.playerwrap:-webkit-full-screen .pcontrols{padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
-.ptop{position:absolute;top:0;left:0;right:0;padding:12px 14px;background:linear-gradient(rgba(0,0,0,.75),transparent);display:flex;align-items:center;gap:8px;transition:opacity .25s;z-index:4}
-.ptop.hide{opacity:0;pointer-events:none}
-.ptitle{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000}
+.ptop{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.78),transparent);display:flex;align-items:center;gap:6px;transition:opacity .25s,transform .25s;z-index:4;pointer-events:none}
+.ptop.hide{opacity:0;pointer-events:none;transform:translateY(-8px)}
+.ptop .pbtn{pointer-events:auto}
+.ptitle{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000}
 .gesturehud{position:absolute;top:16%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:999px;padding:9px 18px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;white-space:nowrap}
 .gesturehud.show{opacity:1}
 .brightlayer{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
 .lockbtn{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:7;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:50%;width:46px;height:46px;display:none;align-items:center;justify-content:center;cursor:pointer}
 .lockbtn.show{display:flex}
 .lockbtn svg{width:22px;height:22px;fill:#fff}
-.volrange{width:74px;accent-color:var(--accent2);cursor:pointer}
-@media(max-width:640px){.volrange{display:none}.ptime{font-size:12px}.pbtn{padding:6px}.pbtn svg{width:22px;height:22px}}
+.volrange{width:64px;min-width:0;flex:0 1 64px;accent-color:var(--accent2);cursor:pointer}
+@media(max-width:640px),(max-height:500px){.volrange{display:none}.ptime{font-size:12px}.pbtn{padding:6px}.pbtn svg{width:22px;height:22px}}
 .playerwrap.locked .pcontrols,.playerwrap.locked .ptop{opacity:0!important;pointer-events:none!important}
+.playerwrap.ctrlhidden{cursor:none}
 </style>
 </head>
 <body>
@@ -701,26 +703,52 @@ $('pipBtn').onclick=async e=>{
 };
 /* Tap: single = pause/play with soft center icon, double = 10s seek.
    Controls area and buttons do not trigger it. */
+/* Tap ka niyam (Rinku): beech me tap = pause/play,
+   side me tap = icon hide/show. Side par double-tap = 10s seek. */
+let sideTapTimer=null,sideTapSide=0;
+function hideControls(){
+  clearTimeout(hideTimer);
+  $('pControls').classList.add('hide');$('pTop').classList.add('hide');
+  $('playerWrap').classList.add('ctrlhidden');
+}
+function toggleControls(){
+  if($('pControls').classList.contains('hide')){showControls(true);scheduleHide()}
+  else hideControls();
+}
 $('playerWrap').addEventListener('click',e=>{
-  if(e.target.closest('.pcontrols')||e.target.closest('.gate')||e.target.closest('.errbox'))return;
-  const now=Date.now();
+  if(e.target.closest('.pcontrols')||e.target.closest('.ptop')||e.target.closest('.gate')||e.target.closest('.errbox'))return;
   const rect=$('playerWrap').getBoundingClientRect();
   const x=(e.clientX-rect.left)/rect.width;
-  if(now-lastTap<300){
-    seekBy(x<0.5?-10:10);lastTap=0;showControls(true);scheduleHide();return;
+  const y=(e.clientY-rect.top)/rect.height;
+  const center=x>=0.36&&x<=0.64&&y>=0.26&&y<=0.74;
+  if(!playbackStarted){togglePlay();showControls(true);scheduleHide();return}
+  if(center){
+    clearTimeout(sideTapTimer);sideTapTimer=null;
+    togglePlay();showControls(true);scheduleHide();return;
   }
-  lastTap=now;lastTapX=x;
-  if(!playbackStarted||video.paused){lastTap=0;togglePlay();showControls(true);scheduleHide();return}
-  setTimeout(()=>{if(lastTap===now){togglePlay();showControls(true);scheduleHide()}},300);
+  const side=x<0.5?-1:1;
+  if(sideTapTimer&&sideTapSide===side){
+    clearTimeout(sideTapTimer);sideTapTimer=null;
+    seekBy(side*10);showControls(true);scheduleHide();return;
+  }
+  clearTimeout(sideTapTimer);sideTapSide=side;
+  sideTapTimer=setTimeout(()=>{sideTapTimer=null;toggleControls()},260);
 });
 function showControls(stick){
   $('pControls').classList.remove('hide');$('pTop').classList.remove('hide');
+  $('playerWrap').classList.remove('ctrlhidden');
   if(!stick)scheduleHide();
 }
 function scheduleHide(){
   clearTimeout(hideTimer);
-  hideTimer=setTimeout(()=>{if(!video.paused&&!locked){$('pControls').classList.add('hide');$('pTop').classList.add('hide')}},3000);
+  hideTimer=setTimeout(()=>{
+    if(!video.paused&&!locked&&playbackStarted)hideControls();
+  },2800);
 }
+/* Mouse ghumane / touch karne par controls wapas aayein */
+$('playerWrap').addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&playbackStarted&&!locked){showControls(true);scheduleHide()}
+});
 /* Seek bar drag (mouse + touch), page does not move while dragging */
 (function(){
   const bar=$('seekBar');let dragging=false;
