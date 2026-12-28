@@ -1,1232 +1,336 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="hi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>TrendM Play — Watch in Quality</title>
-<meta name="description" content="TrendM Play — watch and download movies and videos in quality, right in your browser.">
-<meta name="theme-color" content="#0b0b12">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrendM Play</title>
+<!-- Naya simple website system. Design andaaz Rinku ke reference jaisa
+     (kaala theme, upar trending strip, search, cards, movie page par
+     jaankari + screenshots + quality links) — naam/logo/content apna hai.
+     Dummy data hai; asal list data repo se aayegi. Shuruaat me koi ad nahi. -->
 <style>
-:root{--bg:#0b0b12;--card:#171724;--card2:#1f1f30;--text:#fff;--muted:#a7a7bd;--accent:#7c3aed;--accent2:#06b6d4;--line:#2b2b42;--red:#e50914}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden;max-width:100vw}
-body{touch-action:pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
-img,video{max-width:100%}
-header{position:sticky;top:0;z-index:20;background:rgba(11,11,18,.96);backdrop-filter:blur(8px);padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line)}
-.logo{font-size:23px;font-weight:800;white-space:nowrap;cursor:pointer}.logo span{color:var(--accent2)}
-.search{flex:1;min-width:0;max-width:560px;margin:0 auto}
-.search input{width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:#151522;color:#fff;font-size:16px;outline:none}
-.search input:focus{border-color:var(--accent2)}
-.btn{border:0;border-radius:999px;padding:11px 18px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
-.btn:active{transform:scale(.98)}
-.btn.dlapp{padding:8px 14px;font-size:13px;border-radius:999px;box-shadow:0 4px 14px rgba(6,182,212,.25)}
-.btn.ghost{background:var(--card2);border:1px solid var(--line)}
-main{max-width:1280px;margin:0 auto;padding:16px;width:100%}
-.hero{padding:30px 22px;border-radius:24px;background:linear-gradient(120deg,#25104d,#083344);margin-bottom:18px;overflow:hidden}
-.hero h1{margin:0 0 8px;font-size:clamp(24px,5vw,40px)}
-.muted{color:var(--muted)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card2);color:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-size:14px}
-.chip.active{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent;font-weight:700}
-h2.sec{margin:20px 0 12px;font-size:20px}
-.trendrow{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.trendrow::-webkit-scrollbar{display:none}
-.trend{flex:0 0 auto;width:132px;display:flex;align-items:flex-end;cursor:pointer}
-.trend .num{font-size:64px;font-weight:900;line-height:.8;color:transparent;-webkit-text-stroke:2px var(--accent2);margin-right:-14px;z-index:1}
-.trend .poster{width:96px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,42vw),1fr));gap:16px}
-.card{background:var(--card);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s ease;content-visibility:auto}
-.card:active{transform:scale(.98)}
-.posterwrap{position:relative;aspect-ratio:2/3;background:linear-gradient(150deg,#2a1656,#0a2e3d);overflow:hidden}
-.posterwrap img{width:100%;height:100%;object-fit:cover;display:block}
-.posterwrap .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:rgba(255,255,255,.85);text-align:center;padding:10px}
-.langtag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.72);padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
-.qtag{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.72);padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;color:var(--accent2)}
-.progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
-.progress i{display:block;height:100%;background:var(--red)}
-.card .info{padding:10px}
-.title{font-weight:700;line-height:1.3;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sub{color:var(--muted);font-size:13px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ad{border:1px dashed #55556f;border-radius:14px;padding:16px;text-align:center;color:var(--muted);margin:18px 0;font-size:13px}
-.skel{aspect-ratio:2/3;border-radius:16px;background:linear-gradient(100deg,#171724 40%,#232338 50%,#171724 60%);background-size:200% 100%;animation:sh 1.2s infinite}
-@keyframes sh{to{background-position:-200% 0}}
-/* Detail + player */
-#detailView{display:none}
-.backbtn{margin-bottom:12px}
-.playerwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.playerwrap video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
-.poverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.centericon{width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.85);transition:opacity .25s,transform .25s}
-.centericon.show{opacity:1;transform:scale(1)}
-.centericon svg{width:34px;height:34px;fill:#fff}
-.spinner{width:54px;height:54px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:var(--accent2);animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.loadtext{position:absolute;left:0;right:0;bottom:64px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}
-.seekhint{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.5);border-radius:999px;padding:10px 16px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
-.seekhint.show{opacity:1}
-.pcontrols{position:absolute;left:0;right:0;bottom:0;padding:30px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.88));transition:opacity .25s,transform .25s;z-index:4}
-.pcontrols.hide{opacity:0;pointer-events:none;transform:translateY(8px)}
-.seekbar{width:100%;height:22px;display:flex;align-items:center;cursor:pointer;touch-action:none}
-.seekbar .track{position:relative;flex:1;height:5px;margin:0 8px;border-radius:99px;background:rgba(255,255,255,.3)}
-.seekbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--red);width:0%}
-.seekbar .knob{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%);left:0%}
-.prow{display:flex;align-items:center;gap:4px;min-width:0}
-.pbtn{background:none;border:0;color:#fff;cursor:pointer;padding:8px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:40px;min-height:40px}
-.pbtn svg{width:24px;height:24px;fill:#fff}
-.pbtn:active{background:rgba(255,255,255,.15)}
-.ptime{font-size:13px;color:#eee;white-space:nowrap}
-.pspacer{flex:1}
-.speedsel{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 4px;font-size:13px;flex:0 0 auto}
-.gate{position:absolute;inset:0;background:rgba(5,5,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;z-index:5}
-.gate.show{display:flex}
-.gate h3{margin:0;font-size:22px}
-.gate .count{font-size:44px;font-weight:900;color:var(--accent2)}
-.gate .bar{width:min(320px,80%);height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
-.gate .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
-.errbox{position:absolute;inset:0;background:rgba(5,5,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:5}
-.errbox.show{display:flex}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center}
-.actionrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.actionrow .btn{flex:1 1 120px;justify-content:center;padding:13px 18px;font-size:16px}
-.qlabel{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:18px 0 2px}
-.posterwrap .ph{background:linear-gradient(150deg,#3b1d7a,#0a3a4d)}
-.posterwrap img{position:relative;z-index:1;opacity:0;transition:opacity .25s}
-.posterwrap img.ok{opacity:1}
-.langtag,.qtag,.progress{z-index:2}
-.qchip{border:1px solid var(--line);background:var(--card2);color:#fff;border-radius:999px;padding:10px 18px;cursor:pointer;font-size:15px}
-.qchip.active{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent;font-weight:700}
-.qchip.smooth{border-color:rgba(52,211,153,.65)}
-.qchip.smooth.active{background:linear-gradient(90deg,#059669,#22d3ee)}
-.smoothnote{color:#9A9AB5;font-size:13px;margin:2px 0 0}
-footer{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
-@media(max-width:640px){
-  header{flex-wrap:wrap;padding:10px 12px}
-  .search{order:3;flex-basis:100%;max-width:none}
-  .btn{padding:10px 14px;font-size:14px}
-  main{padding:12px}
-  .grid{gap:12px}
-  .trend{width:118px}.trend .num{font-size:52px}.trend .poster{width:84px}
-  .playerwrap{border-radius:12px}
-}
-
-/* Fullscreen: poori screen, landscape, button sahi jagah */
-.playerwrap:fullscreen,.playerwrap:-webkit-full-screen{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border-radius:0;background:#000}
-.playerwrap:fullscreen video,.playerwrap:-webkit-full-screen video{width:100%;height:100%}
-.playerwrap:fullscreen .pcontrols,.playerwrap:-webkit-full-screen .pcontrols{padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
-.ptop{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.78),transparent);display:flex;align-items:center;gap:6px;transition:opacity .25s,transform .25s;z-index:4;pointer-events:none}
-.ptop.hide{opacity:0;pointer-events:none;transform:translateY(-8px)}
-.ptop .pbtn{pointer-events:auto}
-.ptitle{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000}
-.gesturehud{position:absolute;top:16%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:999px;padding:9px 18px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;white-space:nowrap}
-.gesturehud.show{opacity:1}
-.brightlayer{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
-.lockbtn{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:7;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:50%;width:46px;height:46px;display:none;align-items:center;justify-content:center;cursor:pointer}
-.lockbtn.show{display:flex}
-.lockbtn svg{width:22px;height:22px;fill:#fff}
-.volrange{width:64px;min-width:0;flex:0 1 64px;accent-color:var(--accent2);cursor:pointer}
-@media(max-width:640px),(max-height:500px){.volrange{display:none}.ptime{font-size:12px}.pbtn{padding:6px}.pbtn svg{width:22px;height:22px}}
-.playerwrap.locked .pcontrols,.playerwrap.locked .ptop{opacity:0!important;pointer-events:none!important}
-.playerwrap.ctrlhidden{cursor:none}
-
-/* ===== Color grading + UI detailing (professional polish) ===== */
-:root{--bg:#07070e;--card:#141422;--card2:#1c1c2e;--muted:#a9a9c2;--accent:#8b5cf6;--accent2:#22d3ee;--line:rgba(255,255,255,.09)}
-body{background:radial-gradient(900px 480px at 15% -10%,rgba(124,58,237,.20),transparent 60%),radial-gradient(800px 420px at 95% 0%,rgba(6,182,212,.14),transparent 55%),var(--bg);background-attachment:fixed}
-::selection{background:rgba(34,211,238,.35)}
-header{background:rgba(8,8,16,.88);border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.logo{letter-spacing:-.02em}
-.logo span{background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
-.search input{background:rgba(255,255,255,.05);border-color:var(--line);transition:border-color .2s,box-shadow .2s,background .2s}
-.search input:focus{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 3px rgba(34,211,238,.16);background:rgba(255,255,255,.07)}
-.btn{background:linear-gradient(90deg,#7c3aed,#0891b2);box-shadow:0 6px 18px rgba(124,58,237,.30);transition:transform .15s,box-shadow .2s,filter .2s}
-.btn.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);box-shadow:none}
-.btn:focus-visible,.chip:focus-visible,.qchip:focus-visible,.pbtn:focus-visible,.card:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
-.hero{background:linear-gradient(120deg,rgba(76,29,149,.85),rgba(8,47,73,.85));border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12)}
-.hero h1{letter-spacing:-.02em}
-.chip,.qchip{transition:background .2s,border-color .2s,transform .15s}
-.chip:active,.qchip:active{transform:scale(.96)}
-h2.sec{letter-spacing:-.01em}
-.card{background:linear-gradient(180deg,#171728,#12121f);border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.32);animation:fadeUp .38s ease both}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.posterwrap{background:linear-gradient(155deg,#31205e,#0b3040)}
-.posterwrap img{transition:opacity .3s,transform .45s ease}
-.card .info{padding:11px 12px 13px}
-.title{letter-spacing:-.01em}
-.langtag,.qtag{backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
-.trend .num{-webkit-text-stroke:2px rgba(34,211,238,.85);text-shadow:0 8px 24px rgba(6,182,212,.25)}
-.playerwrap{border:1px solid rgba(255,255,255,.10);box-shadow:0 22px 54px rgba(0,0,0,.5)}
-.playerwrap:fullscreen,.playerwrap:-webkit-full-screen{border:0;box-shadow:none}
-#detailView{animation:fadeUp .32s ease both}
-#dTitle{letter-spacing:-.02em;font-size:clamp(22px,4vw,30px)}
-.actionrow .btn{min-width:0}
-.gate,.errbox{background:radial-gradient(600px 320px at 50% 35%,rgba(124,58,237,.28),transparent 65%),rgba(5,5,12,.96)}
-@media(hover:hover) and (min-width:769px){
-  .card:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(0,0,0,.45)}
-  .card:hover .posterwrap img{transform:scale(1.05)}
-  .btn:hover{filter:brightness(1.1);box-shadow:0 10px 24px rgba(124,58,237,.4)}
-  .btn.ghost:hover{background:rgba(255,255,255,.1);box-shadow:none}
-  .chip:hover,.qchip:hover{border-color:rgba(34,211,238,.55)}
-}
-@media(prefers-reduced-motion:reduce){.card,#detailView{animation:none}.posterwrap img,.btn,.chip,.qchip{transition:none}}
-
-/* ===== Player buttons: har view me sahi, kata hua nahi ===== */
-.prow{flex-wrap:nowrap;overflow:visible}
-.pspacer{min-width:4px}
-.ptime{flex:0 0 auto;font-variant-numeric:tabular-nums}
-.speedsel{max-width:60px}
-.pbtn{border-radius:12px;transition:background .15s,transform .12s}
-.pbtn:active{transform:scale(.92)}
-/* Desktop */
-@media(min-width:1024px){
-  .pbtn{min-width:44px;min-height:44px}.pbtn svg{width:26px;height:26px}
-  .ptime{font-size:14px}.volrange{width:84px;flex-basis:84px}
-  .pcontrols{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
-}
-/* Mobile portrait */
-@media(max-width:640px){
-  .pbtn{min-width:36px;min-height:36px;padding:6px}
-  .pcontrols{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
-  .actionrow .btn{padding:13px 10px;font-size:15px}
-}
-@media(max-width:420px){
-  .logo{font-size:20px}.btn.dlapp{font-size:12px;padding:7px 10px}
-  #pipBtn{display:none} /* chhoti screen par jagah bachao, baaki saare button rahenge */
-  .pbtn{min-width:36px;min-height:36px;padding:5px}.pbtn svg{width:21px;height:21px}
-  .prow{gap:1px}.ptime{font-size:11.5px}
-  .speedsel{font-size:12px;padding:6px 2px;max-width:50px}
-  .seekbar .track{margin:0 4px}
-  .ptop .pbtn{min-width:36px;min-height:36px}
-}
-/* Bahut chhoti screen (320px): peeche/aage button chhupao (double-tap seek hai),
-   taaki play/volume/fullscreen kata hua na lage */
-@media(max-width:340px){
-  #back10Btn,#fwd10Btn{display:none}
-  .logo{font-size:18px}.btn.dlapp{font-size:11px;padding:6px 8px}
-  .actionrow .btn{font-size:14px;padding:12px 6px}
-}
-/* Mobile landscape: player screen ke andar, button dikhai dein */
-@media(orientation:landscape) and (max-height:500px){
-  .playerwrap{width:min(100%,calc((100dvh - 28px)*16/9));max-height:calc(100dvh - 28px);margin-inline:auto}
-  .playerwrap:fullscreen,.playerwrap:-webkit-full-screen{width:100vw;max-height:none;margin:0}
-  .pbtn{min-width:36px;min-height:36px;padding:5px}.pbtn svg{width:21px;height:21px}
-  .pcontrols{padding-top:18px}
-  .ptop{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:16px}
-  .ptitle{font-size:15px}
-  .ptime{font-size:12px}
-}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #000; color: #fff; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 12px 40px; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 4px; }
+  .logo { font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+  .logo .g { color: #22c55e; }
+  .menu { font-size: 24px; background: none; border: 2px solid #fff; color: #fff;
+          border-radius: 8px; width: 44px; height: 44px; cursor: pointer; }
+  /* Trending auto-scroll strip */
+  .trend { overflow: hidden; border-radius: 12px; }
+  .trend-track { display: flex; gap: 8px; width: max-content; animation: scroll 30s linear infinite; }
+  .trend:hover .trend-track { animation-play-state: paused; }
+  @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .trend img { width: 150px; aspect-ratio: 2/3; object-fit: cover; border-radius: 10px; background: #1a1a1a; }
+  /* Search */
+  .searchbar { display: flex; gap: 8px; align-items: center; background: #141414;
+               border-radius: 12px; padding: 10px; margin: 14px 0; }
+  .searchbar input { flex: 1; padding: 13px 14px; border-radius: 8px; border: 2px solid #22c55e;
+                     font-size: 16px; outline: none; }
+  .badge { background: #fff; color: #000; font-weight: 900; border-radius: 8px;
+           padding: 10px 12px; font-size: 14px; white-space: nowrap; }
+  .badge .g { color: #16a34a; }
+  .notice { background: linear-gradient(135deg,#052e16,#111); border: 1px solid rgba(34,197,94,.4);
+            border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.6; color: #d6f5df; }
+  .notice b { color: #4ade80; }
+  .section { background: #141414; border-radius: 10px; padding: 14px 16px;
+             font-size: 22px; font-weight: 800; margin: 18px 0 14px; }
+  /* Cards */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .card { background: #141414; border-radius: 10px; overflow: hidden; cursor: pointer; }
+  .card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; background: #1f1f1f; }
+  .card .t { padding: 12px; font-size: 15px; line-height: 1.55; font-weight: 600; }
+  .card .t .q { color: #4ade80; }
+  .empty { text-align: center; color: #9a9ab5; padding: 30px 0; display: none; }
+  /* Movie page */
+  #moviePage { display: none; }
+  .back { background: none; border: 0; color: #4ade80; font-size: 16px; font-weight: 700;
+          cursor: pointer; padding: 12px 0; }
+  .mposter { width: 100%; border-radius: 12px; aspect-ratio: 16/9; object-fit: cover; background: #1a1a1a; }
+  .info { text-align: center; padding: 18px 6px; line-height: 1.9; font-size: 16px; }
+  .info h1 { font-size: 26px; font-style: italic; }
+  .info .k { color: #60a5fa; font-weight: 700; }
+  .info .r { color: #f87171; font-weight: 700; }
+  .redhead { text-align: center; color: #ef4444; font-size: 22px; font-weight: 900;
+             font-style: italic; margin: 18px 0 8px; }
+  .shots img { width: 100%; border-radius: 8px; margin-bottom: 8px; aspect-ratio: 16/9;
+               object-fit: cover; background: #1a1a1a; display: block; }
+  .actions { display: flex; gap: 12px; margin: 16px 0; }
+  .actions button { flex: 1; padding: 16px; border: 0; border-radius: 14px; font-size: 17px;
+                    font-weight: 800; cursor: pointer; }
+  .play { background: linear-gradient(135deg,#22c55e,#15803d); color: #fff;
+          box-shadow: 0 6px 20px rgba(34,197,94,.35); }
+  .download { background: #1e1e33; color: #fff; }
+  .qlink { display: block; text-align: center; color: #38bdf8; font-size: 21px; font-weight: 800;
+           font-style: italic; padding: 16px 8px; border-bottom: 2px solid #2a2a2a; cursor: pointer; }
+  .qlink:active { color: #4ade80; }
+  .copybox { display: none; background: #141414; border: 1px solid rgba(34,197,94,.4);
+             border-radius: 12px; padding: 14px; margin: 14px 0; }
+  .copybox input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #333;
+                   background: #000; color: #fff; margin-bottom: 10px; }
+  .copybox button { width: 100%; padding: 14px; border: 0; border-radius: 10px; font-weight: 800;
+                    background: linear-gradient(135deg,#22c55e,#15803d); color: #fff; cursor: pointer; }
+  .desc { background: #141414; border-radius: 12px; padding: 16px; line-height: 1.75;
+          font-size: 15px; color: #e5e5f0; margin-top: 18px; }
+  .desc h2 { font-size: 18px; margin-bottom: 8px; color: #4ade80; }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .steps .col { background: #141414; border: 1px solid rgba(34,197,94,.25);
+                border-radius: 14px; padding: 14px; }
+  .steps h2 { font-size: 15px; margin-bottom: 10px; }
+  .steps ol { padding-left: 18px; font-size: 13.5px; line-height: 1.7; color: #d6d6e6; }
+  .store { display: block; text-align: center; margin-top: 12px; padding: 13px; border-radius: 10px;
+           background: linear-gradient(135deg,#22c55e,#15803d); color: #fff; font-weight: 800;
+           text-decoration: none; font-size: 14px; }
+  .shot { width: 100%; border-radius: 10px; margin-top: 10px; background: #000;
+          aspect-ratio: 9/16; object-fit: cover; }
+  .yt { margin-top: 18px; background: #141414; border: 1px solid rgba(34,197,94,.25);
+        border-radius: 14px; padding: 14px; }
+  .yt h2 { font-size: 16px; margin-bottom: 10px; }
+  .ytbox { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 10px;
+           overflow: hidden; background: #000; }
+  .ytbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo" onclick="goHome()">TrendM <span>Play</span></div>
-  <div class="search"><input id="search" type="search" placeholder="Search movies..." autocomplete="off"></div>
-  <a class="btn dlapp" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App for Android</a>
-</header>
-<main>
-  <section id="homeView">
-    <section class="hero">
-      <h1>Watch in Quality</h1>
-      <p class="muted" style="margin:0">Same list as the TrendM Play app. New posts appear here automatically.</p>
-    </section>
-    <div class="chips" id="catChips"></div>
-    <div id="adTop"></div>
-    <div id="trendSec">
-      <h2 class="sec">Trending</h2>
-      <div class="trendrow" id="trendRow"></div>
-    </div>
-    <h2 class="sec" id="gridTitle">New Videos</h2>
-    <div id="status" class="muted"></div>
-    <section id="grid" class="grid"></section>
-    <div id="adBottom"></div>
-  </section>
+<div class="wrap">
 
-  <section id="detailView">
-    <button class="btn ghost backbtn" onclick="goHome()">&#8592; Back</button>
-    <div class="playerwrap" id="playerWrap">
-      <video id="player" playsinline preload="none"></video>
-      <div class="brightlayer" id="brightLayer"></div>
-      <div class="ptop" id="pTop"><span class="ptitle" id="pTitle"></span>
-        <button class="pbtn" id="aspectBtn" aria-label="Aspect ratio" title="Aspect"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7z"/></svg></button>
-        <button class="pbtn" id="lockBtn" aria-label="Lock screen" title="Lock"><svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg></button>
+  <!-- ===== HOME ===== -->
+  <div id="homePage">
+    <header>
+      <button class="menu">☰</button>
+      <div class="logo">Trend<span class="g">M</span> Play</div>
+    </header>
+
+    <div class="trend"><div class="trend-track" id="trendTrack"></div></div>
+
+    <div class="searchbar">
+      <span class="badge">4K</span>
+      <span class="badge">HD <span class="g">Play</span></span>
+      <input id="search" type="search" placeholder="Search here... movie ka naam likho">
+    </div>
+
+    <div class="notice">✅ <b>Movie chalane ka asaan tareeka:</b> movie kholo, quality par tap karo,
+      link copy karo aur <b>VLC</b> me Network Stream me paste karke chalao. Download seedha start hoga.</div>
+
+    <div class="section">🔥 Latest Releases</div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty">Koi movie nahi mili. Naam thoda badal kar search karo 🔍</div>
+  </div>
+
+  <!-- ===== MOVIE PAGE ===== -->
+  <div id="moviePage">
+    <button class="back" id="btnBack">← Wapas</button>
+    <img class="mposter" id="mPoster" alt="Movie poster">
+    <div class="info" id="mInfo"></div>
+
+    <div class="actions">
+      <button class="play" id="btnPlay">▶ Direct Play</button>
+      <button class="download" id="btnDownload">⬇ Download</button>
+    </div>
+
+    <div class="redhead" id="qHead">: DOWNLOAD LINKS :</div>
+    <div id="qualityList"></div>
+
+    <div class="copybox" id="copyBox">
+      <input id="copyLink" readonly value="">
+      <button id="btnCopy">✅ Link Copy Karo</button>
+    </div>
+
+    <div class="redhead">: Screen-Shots :</div>
+    <div class="shots" id="mShots"></div>
+
+    <div class="desc" id="mDesc"></div>
+
+    <!-- YouTube VLC tutorial: link Rinku dega tab lagega -->
+    <div class="yt">
+      <h2>🎬 Video dekhkar seekho — VLC me movie kaise chalaye</h2>
+      <div class="ytbox">
+        <iframe id="ytTutorial" title="VLC tutorial" src="" allowfullscreen loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
       </div>
-      <button class="lockbtn" id="unlockBtn" aria-label="Unlock screen"><svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg></button>
-      <div class="gesturehud" id="gestureHud"></div>
-      <div class="poverlay"><div class="centericon" id="centerIcon"></div></div>
-      <div class="poverlay" id="loadOverlay" style="display:none"><div class="spinner"></div></div>
-      <div class="loadtext" id="loadText" style="display:none">Loading...</div>
-      <div class="seekhint" id="seekLeft" style="left:12%">-10s</div>
-      <div class="seekhint" id="seekRight" style="right:12%">+10s</div>
-      <div class="gate" id="adGate">
-        <h3>Watch One Ad Only</h3>
-        <div class="count" id="gateCount">30</div>
-        <div class="bar"><i id="gateBar"></i></div>
-        <p class="muted" style="margin:0" id="gateText">Your video starts after the ad. Please keep this tab open.</p>
+      <p style="color:#9a9ab5;font-size:13px;margin-top:8px">Video jald aa raha hai ✅</p>
+    </div>
+
+    <div class="steps">
+      <div class="col">
+        <h2>✅ Android par VLC se chalao</h2>
+        <ol>
+          <li>Upar quality par tap karo</li>
+          <li>Link copy karo</li>
+          <li>VLC app kholo</li>
+          <li>Network Stream me link paste karo</li>
+          <li>Play dabao, movie chalegi ✅</li>
+        </ol>
+        <a class="store" href="https://play.google.com/store/apps/details?id=org.videolan.vlc" target="_blank" rel="noopener">▶ Play Store se VLC Download Karo</a>
+        <img class="shot" alt="Android VLC steps screenshot">
       </div>
-      <div class="errbox" id="errBox">
-        <h3 style="margin:0">This video could not play in the browser</h3>
-        <p class="muted" style="margin:0">It will play smoothly in the TrendM Play app.</p>
-        <div class="actionrow" style="justify-content:center">
-          <button class="btn ghost" id="retryBtn">Try Again</button>
-          <a class="btn" href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk">Download App</a>
-        </div>
-      </div>
-      <div class="pcontrols" id="pControls">
-        <div class="seekbar" id="seekBar"><div class="track"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>
-        <div class="prow">
-          <button class="pbtn" id="playPauseBtn" aria-label="Play or pause"></button>
-          <button class="pbtn" id="back10Btn" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
-          <button class="pbtn" id="fwd10Btn" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button>
-          <button class="pbtn" id="muteBtn" aria-label="Mute or unmute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
-          <input class="volrange" id="volRange" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
-          <span class="ptime" id="timeText">0:00 / 0:00</span>
-          <span class="pspacer"></span>
-          <select class="speedsel" id="speedSel" aria-label="Playback speed">
-            <option value="0.5">0.5x</option><option value="0.75">0.75x</option>
-            <option value="1" selected>1x</option><option value="1.25">1.25x</option>
-            <option value="1.5">1.5x</option><option value="2">2x</option>
-          </select>
-          <button class="pbtn" id="pipBtn" aria-label="Picture in picture"><svg viewBox="0 0 24 24"><path d="M19 7h-8v6h8V7zM21 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 12H3V7h6v8h12v2z"/></svg></button>
-          <button class="pbtn" id="fsBtn" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
-        </div>
+      <div class="col">
+        <h2>✅ iPhone par VLC se chalao</h2>
+        <ol>
+          <li>Upar quality par tap karo</li>
+          <li>Link copy karo</li>
+          <li>VLC app kholo</li>
+          <li>Network Stream me link paste karo</li>
+          <li>Play dabao, movie chalegi ✅</li>
+        </ol>
+        <a class="store" href="https://apps.apple.com/app/vlc-for-mobile/id650377962" target="_blank" rel="noopener">🍎 App Store se VLC Download Karo</a>
+        <img class="shot" alt="iPhone VLC steps screenshot">
       </div>
     </div>
-    <h2 id="dTitle" style="margin:16px 0 6px"></h2>
-    <p id="dSub" class="muted" style="margin:0"></p>
-    <div class="qlabel">Select Quality</div>
-    <div id="qualities" class="row"></div>
-    <p class="smoothnote" id="smoothNote">Smooth Playback checks your network and picks the best quality that plays without stopping.</p>
-    <div class="actionrow">
-      <button class="btn" id="playBtn">Play</button>
-      <button class="btn ghost" id="downloadBtn">Download</button>
-      <button class="btn ghost" id="shareBtn">Share</button>
-    </div>
-    <p id="dDesc" class="muted"></p>
-    <div id="adDetail"></div>
-    <h2 class="sec">For You</h2>
-    <section id="forYou" class="grid"></section>
-  </section>
-</main>
-<footer>TrendM Play — Watch in Quality<br><a href="https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk" style="color:var(--accent2)">Download the Android App</a></footer>
+  </div>
+</div>
+
 <script>
-const LIST_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/list.json';
-const CONFIG_URL='https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/config.json';
-const APP_URL='https://github.com/TrendMPlay/trendm-play-data/releases/latest/download/TrendM-Play.apk';
-const demo=[
- {id:'demo1',rank:1,title:'Demo Video 1 — Test Stream',poster:'',subtitle:'2026 • Hindi • 720p',description:'Demo HLS test stream for checking the player.',keywords:['demo','test','stream'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'720p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8','480p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},downloadQualities:{'720p':'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'}},
- {id:'demo2',rank:2,title:'Demo Video 2 — Sample MP4 Movie',poster:'',subtitle:'2026 • Hindi • 1080p',description:'Demo MP4 test video for checking the player.',keywords:['demo','sample','movie'],languageTag:'Hindi',sections:['trending','new'],playQualities:{'1080p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4','720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4','480p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'}},
- {id:'demo3',rank:3,title:'Demo Video 3 — WebM Test',poster:'',subtitle:'2026 • English • 720p',description:'Demo WebM test video.',keywords:['demo','webm'],languageTag:'English',sections:['new'],playQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'},downloadQualities:{'720p':'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'}}
-];
-let hlsLoading=null,dashLoading=null,shakaLoading=null,playToken=0,loadWatchdog=null,preloadedUrl='',playAttempt=false,shakaTried=false,playbackStarted=false,configFreshAt=0;
-let playInFlight=null,playInFlightKey='',engineCleanup=null;
-const DEFAULT_CORS_PROXY='https://trendm-play-proxy.rishisain888.workers.dev/?url={url}';
-let items=[],config={allAdsOff:false,adMode:'har_baar',adSeconds:30,ads:[]};
-let current=null,selectedQuality='',hls=null,dash=null,shakaPlayer=null,adTimer=null,gateAction=null,activeCat='All',hideTimer=null,lastTap=0,lastTapX=0;
-/* wantPlay = user video chalana chahta hai; userPaused = khud pause kiya.
-   Seek/buffering ke baad sirf tabhi auto-resume hoga jab wantPlay ho aur khud pause na kiya ho. */
-let wantPlay=false,userPaused=false,isBuffering=false,isSeeking=false,resumeWatch=null;
-/* Smooth Playback (adaptive): network speed + buffer health dekh kar
-   list wali qualities me se hi chunta hai. Quality ek-ek step badalti hai,
-   seedha sabse kam par nahi girti; 480p floor hai (medium quality bachi rahe),
-   bahut zyada buffering par hi usse neeche jayegi. */
-let actualQuality='',smoothTimer=null,stallEvents=[],stallSince=0,lastSwitchAt=0,
-    healthySince=0,pendingSeek=null,switchCount=0,lastBufSample=null,bufRate=1;
-const $=id=>document.getElementById(id);
-const video=$('player');
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICON_PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-const ICON_PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  const LIST_URL = 'https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/list.json';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let movies = [];
 
-function options(map){const order=['1080p','720p','480p'];const out=[];for(const q of order)if(map&&map[q])out.push([q,map[q]]);for(const [q,u] of Object.entries(map||{}))if(!order.includes(q)&&u)out.push([q,u]);return out}
-function topQuality(x){const o=options(x.playQualities);return o.length?o[0][0]:''}
-function normalize(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]/g,' ').replace(/\s+/g,' ').trim()}
-function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
-function score(item,q){
-  const fields=[item.title,item.subtitle,item.languageTag,...(item.keywords||[]),...(item.sections||[])].map(normalize).filter(Boolean);
-  let s=0;
-  for(const f of fields){
-    if(f===q)s+=400;else if(f.startsWith(q))s+=250;else if(f.includes(q))s+=150;
-    for(const t of q.split(' ')){
-      if(!t)continue;
-      for(const w of f.split(' ')){
-        if(w===t)s+=80;else if(w.startsWith(t)||t.startsWith(w))s+=45;
-        else if(t.length>=4&&lev(w,t)<=2)s+=35;
-        else if(t.length>=3&&w.includes(t))s+=20;
-      }
-    }
+  function qEntries(map, sizes) {
+    const order = ['480p','720p','1080p','4K'];
+    const keys = Object.keys(map || {}).filter(k => map[k])
+      .sort((a,b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)));
+    return keys.map(k => ({ label: k, size: (sizes && sizes[k]) || '', link: map[k] }));
   }
-  return s;
-}
-function resumePct(x){try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+x.id)||'null');if(r&&r.d>0&&r.t>5&&r.t<r.d-10)return Math.min(100,r.t/r.d*100)}catch(e){}return 0}
-function cardHTML(x){
-  const pct=resumePct(x);
-  return `<article class="card" onclick="openDetail('${esc(x.id)}')">
-    <div class="posterwrap"><div class="ph">${esc((x.title||'T').trim().charAt(0).toUpperCase())}</div>${x.poster?`<img loading="lazy" decoding="async" src="${esc(x.poster)}" alt="" onload="this.classList.add('ok')" onerror="this.remove()">`:''}
-    <span class="langtag">${esc(x.languageTag||'Hindi')}</span>${topQuality(x)?`<span class="qtag">${esc(topQuality(x))}</span>`:''}
-    ${pct?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}</div>
-    <div class="info"><div class="title">${esc(x.title)}</div><div class="sub">${esc(x.subtitle||'')}</div></div></article>`;
-}
-function renderCats(){
-  const cats=['All'];for(const x of items)for(const s of (x.sections||[])){const c=s.charAt(0).toUpperCase()+s.slice(1);if(!cats.includes(c))cats.push(c)}
-  $('catChips').innerHTML=cats.map(c=>`<button class="chip ${c===activeCat?'active':''}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`).join('');
-}
-function setCat(c){activeCat=c;renderCats();applyView()}
-function applyView(){
-  const q=normalize($('search').value);
-  let list=items.slice();
-  if(activeCat!=='All')list=list.filter(x=>(x.sections||[]).some(s=>s.toLowerCase()===activeCat.toLowerCase()));
-  if(q){list=list.map(x=>[x,score(x,q)]).filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]).map(p=>p[0]);$('gridTitle').textContent='Search Results';$('trendSec').style.display='none'}
-  else{$('gridTitle').textContent=activeCat==='All'?'New Videos':activeCat;$('trendSec').style.display=''}
-  $('grid').innerHTML=list.map(cardHTML).join('');
-  $('status').textContent=list.length?'':'No videos found. Try another name.';
-  const trend=items.slice(0,10);
-  $('trendRow').innerHTML=trend.map((x,i)=>`<div class="trend" onclick="openDetail('${esc(x.id)}')"><div class="num">${i+1}</div><div class="poster">${cardHTML(x)}</div></div>`).join('');
-}
-function adsOff(){return config.allAdsOff||config.adMode==='band'}
-function renderAds(){
-  for(const id of['adTop','adBottom','adDetail'])$(id).innerHTML='';
-  if(adsOff())return;
-  const ads=(config.ads||[]).filter(a=>a&&a.enabled);
-  for(const [id,place] of [['adTop','home_top'],['adBottom','home_bottom'],['adDetail','detail_bottom']]){
-    const a=ads.find(x=>x.placement===place);
-    if(a)$(id).innerHTML=`<div class="ad">Advertisement<br>${esc(a.title||a.type||'Ad')}</div>`;
+  function normalizeItem(x) {
+    const play = qEntries(x.playQualities, x.sizes);
+    const down = qEntries(x.downloadQualities, x.sizes);
+    return {
+      id: x.id, title: x.title || '', poster: x.poster || '',
+      subtitle: x.subtitle || '', language: x.languageTag || '',
+      rating: x.rating || '', genre: x.genre || '', stars: x.stars || '',
+      director: x.director || '', description: x.description || '',
+      keywords: x.keywords || [], shots: x.screenshots || x.shots || [],
+      qualityText: play.map(q => q.label).join(' '),
+      playQualities: play, downloadQualities: down.length ? down : play
+    };
   }
-}
-async function load(){
-  const isDemo=new URLSearchParams(location.search).has('demo');
-  if(!isDemo){try{const c=JSON.parse(localStorage.getItem('tmp_list_cache')||'null');if(c&&c.items&&c.items.length){items=c.items;if(c.config)config=c.config;renderCats();applyView();renderAds()}}catch(e){}}
-  if(!items.length)$('grid').innerHTML='<div class="skel"></div>'.repeat(6);
-  try{
-    if(isDemo){items=demo;config={allAdsOff:false,adMode:'har_baar',adSeconds:5,ads:[]}}
-    else{
-      const [lr,cr]=await Promise.all([
-        fetch(LIST_URL+'?t='+Date.now(),{cache:'no-store'}),
-        fetch(CONFIG_URL+'?t='+Date.now(),{cache:'no-store'}).catch(()=>null)
-      ]);
-      const data=await lr.json();
-      items=(Array.isArray(data)?data:data.videos||[])
-        .filter(x=>x&&x.title&&options(x.playQualities).length)
-        .sort((a,b)=>(a.rank||999)-(b.rank||999));
-      if(cr&&cr.ok){config=await cr.json();configFreshAt=Date.now()}
-      try{localStorage.setItem('tmp_list_cache',JSON.stringify({items,config,at:Date.now()}))}catch(e){}
-    }
-    renderCats();applyView();renderAds();
-    const m=location.hash.match(/^#v=(.+)$/);
-    if(m)openDetail(decodeURIComponent(m[1]),true);
-  }catch(e){
-    if(!items.length){$('grid').innerHTML='';$('status').textContent='List could not load. Check your internet and refresh.'}
-  }
-}
-let searchTimer=null;
-$('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if($('detailView').style.display==='block')goHome();applyView()},120)});
 
-function openDetail(id,fromHash){
-  const x=items.find(v=>String(v.id)===String(id));
-  if(!x)return;
-  current=x;
-  const qs=options(x.playQualities);
-  selectedQuality='smooth';actualQuality=pickSmoothQuality(qs);switchCount=0;stallEvents=[];pendingSeek=null;
-  $('dTitle').textContent=x.title;$('pTitle').textContent=x.title;
-  $('dSub').textContent=x.subtitle||'';
-  $('dDesc').textContent=x.description||'';
-  renderQualities();renderAds();
-  $('forYou').innerHTML=items.filter(v=>v!==x).slice(0,12).map(cardHTML).join('');
-  $('homeView').style.display='none';
-  $('detailView').style.display='block';
-  window.scrollTo(0,0);
-  if(!fromHash)history.pushState(null,'','#v='+encodeURIComponent(x.id));
-  resetPlayer();preloadCurrent();
-  /* Movie par click karte hi automatic play: Play button dabana nahi padega.
-     Ad gate ka niyam barkarar — ads on hon to pehle ad, phir automatic play;
-     ads off hon to seedha automatic play. Download alag choice hai, button waisa hi hai. */
-  gateThen(()=>playNow());
-}
-function goHome(){
-  stopPlayback();
-  $('detailView').style.display='none';
-  $('homeView').style.display='block';
-  history.pushState(null,'',location.pathname+location.search);
-  applyView();
-}
-window.addEventListener('popstate',()=>{
-  const m=location.hash.match(/^#v=(.+)$/);
-  if(m)openDetail(decodeURIComponent(m[1]),true);
-  else if($('detailView').style.display==='block')goHome();
-});
-function renderQualities(){
-  const qs=options(current.playQualities);
-  const smoothLabel=actualQuality?`Smooth Playback \u00b7 ${esc(actualQuality)}`:'Smooth Playback';
-  $('qualities').innerHTML=
-    `<button class="qchip smooth ${selectedQuality==='smooth'?'active':''}" onclick="selectQuality('smooth')">${smoothLabel}</button>`+
-    qs.map(([q])=>`<button class="qchip ${q===selectedQuality?'active':''}" onclick="selectQuality('${esc(q)}')">${esc(q)}</button>`).join('');
-}
-/* --- Smooth Playback engine --- */
-function qualityHeight(q){const m=String(q).match(/(\d{3,4})\s*p/i);return m?Number(m[1]):720}
-function qualityMbps(q){const h=qualityHeight(q);
-  if(h>=2160)return 16;if(h>=1440)return 10;if(h>=1080)return 5;
-  if(h>=720)return 2.5;if(h>=480)return 1.2;if(h>=360)return 0.7;return 0.4}
-function networkMbps(){
-  const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-  if(!c)return 0;
-  if(c.saveData)return 1.5;
-  let d=Number(c.downlink)||0;
-  const cap={'slow-2g':0.1,'2g':0.3,'3g':1.5,'4g':0}[c.effectiveType]||0;
-  if(cap)d=d?Math.min(d,cap):cap;
-  return d;
-}
-function pickSmoothQuality(qs){
-  qs=qs||options(current?current.playQualities:{});
-  if(!qs.length)return '';
-  if(qs.length===1)return qs[0][0];
-  const mbps=networkMbps();
-  /* Speed pata na ho to medium se shuru karo (720p, na ho to uske paas wali):
-     pehla frame jaldi, phir buffer dekh kar upar/neeche. India 4G kamzor
-     samay par 2-5 Mbps tak gir jata hai, isliye 20% safety margin. */
-  if(!mbps){
-    const mid=qs.find(([q])=>qualityHeight(q)===720)||qs[Math.min(1,qs.length-1)];
-    return mid[0];
-  }
-  const budget=mbps*0.8;
-  let pick=qs[qs.length-1][0];
-  for(const [q] of qs){if(qualityMbps(q)<=budget){pick=q;break}}
-  /* Quality poori na gire: 480p maujood ho aur speed 1 Mbps se upar ho
-     to 480p se neeche mat jao. */
-  const floor=qs.find(([q])=>qualityHeight(q)===480);
-  if(floor&&mbps>=1&&qualityHeight(pick)<480)pick=floor[0];
-  return pick;
-}
-function bufferedAhead(){
-  try{for(let i=0;i<video.buffered.length;i++){
-    if(video.currentTime>=video.buffered.start(i)-0.5&&video.currentTime<=video.buffered.end(i))
-      return Math.max(0,video.buffered.end(i)-video.currentTime);
-  }}catch(e){}
-  return 0;
-}
-function stepQuality(dir){
-  const qs=options(current.playQualities).map(([q])=>q);
-  const i=qs.indexOf(actualQuality);
-  if(i<0)return '';
-  const j=i+dir;
-  return j>=0&&j<qs.length?qs[j]:'';
-}
-function smoothSwitchTo(q,reason){
-  if(!q||q===actualQuality||!current||playInFlight)return false;
-  actualQuality=q;lastSwitchAt=Date.now();switchCount++;
-  stallEvents=[];stallSince=0;healthySince=0;lastBufSample=null;
-  pendingSeek=video.currentTime>3?video.currentTime:null;
-  renderQualities();
-  hud(reason+' \u00b7 '+q);
-  /* Automatic shift par ad dobara nahi: user ne quality click nahi ki,
-     system ne smooth rakhne ke liye badli hai. Wahi jagah se chalegi. */
-  playNow();
-  return true;
-}
-function smoothCheck(){
-  if(!current||!playbackStarted||!wantPlay||userPaused||video.ended||isSeeking)return;
-  if(document.hidden||$('detailView').style.display!=='block')return;
-  const now=Date.now(),ahead=bufferedAhead();
-  /* Download rate: buffer kitni tezi se badh raha hai (video-second per second) */
-  const be=bufferedEnd();
-  if(lastBufSample&&now>lastBufSample.t){
-    const rate=(be-lastBufSample.be)/((now-lastBufSample.t)/1000);
-    if(isFinite(rate)&&rate>=0)bufRate=bufRate*0.6+Math.min(rate,4)*0.4;
-  }
-  lastBufSample={t:now,be};
-  const stalling=isBuffering||(video.paused&&wantPlay&&!userPaused);
-  if(stalling){if(!stallSince)stallSince=now}else stallSince=0;
-  const recentStalls=stallEvents.filter(t=>now-t<45000).length;
-  const cooldown=now-lastSwitchAt>20000;
-  /* Neeche: lambi buffering, baar-baar rukna, ya buffer khaali + slow download.
-     Ek step hi neeche, seedha sabse kam par nahi. */
-  const needDown=cooldown&&switchCount<6&&(
-    (stallSince&&now-stallSince>5000)||recentStalls>=2||
-    (ahead<2&&bufRate<0.85&&now-lastSwitchAt>30000));
-  if(needDown){
-    const lower=stepQuality(1);
-    if(lower){
-      const belowFloor=qualityHeight(lower)<480&&qualityHeight(actualQuality)>=480;
-      /* 480p floor: usse neeche sirf tab jab 480p par bhi 2 baar atka ho */
-      if(!belowFloor||recentStalls>=2||(stallSince&&now-stallSince>10000)){
-        smoothSwitchTo(lower,'Smooth Playback');return;
-      }
-    }
-  }
-  /* Upar: sirf Smooth mode me, buffer bhara ho aur lambe samay tak
-     koi rukawat na aayi ho — quality khud behtar ho jayegi. */
-  if(selectedQuality==='smooth'&&ahead>25&&!stalling&&bufRate>1.2){
-    if(!healthySince)healthySince=now;
-    if(now-healthySince>45000&&now-lastSwitchAt>60000&&switchCount<6){
-      const higher=stepQuality(-1);
-      const mbps=networkMbps();
-      if(higher&&(!mbps||qualityMbps(higher)<=mbps*0.8))
-        smoothSwitchTo(higher,'Smooth Playback');
-    }
-  }else healthySince=0;
-}
-function startSmoothWatch(){clearInterval(smoothTimer);smoothTimer=setInterval(smoothCheck,2000)}
-function stopSmoothWatch(){clearInterval(smoothTimer);smoothTimer=null}
-if(navigator.connection&&navigator.connection.addEventListener)
-  navigator.connection.addEventListener('change',()=>{
-    if(selectedQuality==='smooth'&&playbackStarted&&networkMbps()>0&&networkMbps()<1.2){
-      const lower=stepQuality(1);
-      if(lower&&qualityHeight(lower)>=480)smoothSwitchTo(lower,'Smooth Playback');
-    }
-  });
-function selectQuality(q){
-  if(q===selectedQuality&&(playbackStarted||playInFlight)){if(playbackStarted)togglePlay();return}
-  selectedQuality=q;
-  if(q==='smooth')actualQuality=pickSmoothQuality();
-  else actualQuality=q;
-  switchCount=0;stallEvents=[];pendingSeek=playbackStarted&&video.currentTime>3?video.currentTime:null;
-  renderQualities();
-  gateThen(()=>playNow());
-}
-$('playBtn').onclick=()=>gateThen(()=>playNow());
-$('downloadBtn').onclick=()=>gateThen(()=>{
-  const d=Object.fromEntries(options(current.downloadQualities));
-  const dq=selectedQuality==='smooth'?(actualQuality||pickSmoothQuality()):selectedQuality;
-  const url=d[dq]||current.playQualities[dq];
-  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download='';
-  document.body.appendChild(a);a.click();a.remove();
-});
-$('shareBtn').onclick=async()=>{
-  const url=location.href;
-  try{if(navigator.share)await navigator.share({title:current.title,url});else{await navigator.clipboard.writeText(url);$('shareBtn').textContent='Link Copied';setTimeout(()=>$('shareBtn').textContent='Share',1500)}}catch(e){}
-};
-
-/* Ad gate: every Play / Download / quality change shows it again.
-   Timer pauses while the tab is hidden, so the ad is really watched. */
-function gateThen(action){
-  if(adsOff()){action();return}
-  /* Ad pehle se chal raha ho to dobara tap se timer restart na ho */
-  if($('adGate').classList.contains('show'))return;
-  gateAction=action;
-  let left=Math.max(1,Number(config.adSeconds||30));
-  const total=left;
-  const gate=$('adGate');gate.classList.add('show');
-  $('gateText').textContent='Your video starts after the ad. Please keep this tab open.';
-  clearInterval(adTimer);
-  const draw=()=>{$('gateCount').textContent=left;$('gateBar').style.width=((total-left)/total*100)+'%'};
-  draw();
-  adTimer=setInterval(()=>{
-    if(document.hidden)return;
-    left--;
-    if(left<=0){
-      clearInterval(adTimer);gate.classList.remove('show');
-      const a=gateAction;gateAction=null;if(a)a();
-    }else draw();
-  },1000);
-}
-
-/* Player */
-function resetPlayer(){
-  clearInterval(adTimer);clearTimeout(loadWatchdog);clearInterval(resumeWatch);resumeWatch=null;
-  gateAction=null;wantPlay=false;userPaused=false;isBuffering=false;isSeeking=false;stopSmoothWatch();stallEvents=[];stallSince=0;healthySince=0;lastBufSample=null;
-  playToken++;preloadedUrl='';playAttempt=false;shakaTried=false;playbackStarted=false;
-  $('adGate').classList.remove('show');$('errBox').classList.remove('show');showLoading(false);
-  destroyEngines(); /* tracked cleanup: agli koshish iske poora hone ka intezaar karegi */
-  video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
-  $('seekFill').style.width='0%';$('seekKnob').style.left='0%';
-  $('timeText').textContent='0:00 / 0:00';
-  updatePlayIcon();showControls(true);showBigPlay(true);
-}
-function stopPlayback(){resetPlayer()}
-function showBigPlay(on){const el=$('centerIcon');if(on&&!playbackStarted){el.innerHTML=ICON_PLAY;el.classList.add('show')}else el.classList.remove('show')}
-function showLoading(on,text){
-  $('loadOverlay').style.display=on?'flex':'none';
-  $('loadText').style.display=on?'block':'none';
-  if(text)$('loadText').textContent=text;
-}
-/* Format support (research based):
-   - MP4/M4V/WebM/OGG: har browser me chalta hai.
-   - MKV/MOV/3GP: Chrome Android H.264/HEVC/VP9/AV1 wala aksar seedha chala deta hai,
-     isliye pehle rokne ke bajaye try karo; na chale to turant app wala message.
-   - AVI/WMV/FLV/TS/MPG/RMVB: browser nahi chalata, phir bhi ek chhoti koshish
-     (kabhi-kabhi andar H.264 hota hai), error aate hi saaf message.
-   - HLS (.m3u8): Safari seedha, baaki hls.js. DASH (.mpd): dash.js.
-   - http link: https page par browser rokta hai, isliye https bana kar try karo.
-   - Direct file (MP4/MKV) ke liye CORS nahi chahiye; HLS/DASH ke liye chahiye.
-     config.corsProxy set ho to HLS/DASH usi se jayega (apna free Worker). */
-function playableUrl(url){
-  let u=String(url||'').trim();
-  if(/^http:\/\//i.test(u)&&location.protocol==='https:')u='https://'+u.slice(7);
-  return u;
-}
-function urlKind(url){
-  const u=String(url||'').trim();
-  const path=u.split(/[?#]/)[0].toLowerCase();
-  const whole=u.toLowerCase();
-  if(/\.m3u8$/.test(path)||whole.includes('.m3u8'))return 'hls';
-  if(/\.mpd$/.test(path)||whole.includes('.mpd'))return 'dash';
-  if(/\.(mp4|m4v|webm|ogg|ogv)$/.test(path))return 'file';
-  if(/\.(mkv|mka)$/.test(path))return 'mkv';
-  if(/\.(mov|3gp|3gpp)$/.test(path))return 'tryfile';
-  if(/\.(avi|wmv|flv|ts|m2ts|mpg|mpeg|rmvb|vob|divx)$/.test(path))return 'tryhard';
-  return 'unknown';
-}
-function proxied(url){
-  const px=(config&&config.corsProxy)||DEFAULT_CORS_PROXY;
-  return String(px).includes('{url}')?String(px).replace('{url}',encodeURIComponent(url)):String(px)+encodeURIComponent(url);
-}
-/* Purana cached config proxy ko rok na de: play se pehle fresh config,
-   zyada se zyada 2 second intezaar, phir default proxy to hai hi. */
-async function refreshConfig(){
-  if(Date.now()-configFreshAt<60000)return;
-  configFreshAt=Date.now();
-  try{
-    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),2000);
-    const r=await fetch(CONFIG_URL+'?t='+Date.now(),{cache:'no-store',signal:ctl.signal});
-    clearTimeout(t);
-    if(r.ok){const c=await r.json();if(c&&typeof c==='object'){config=Object.assign({},config,c);renderAds()}}
-  }catch(e){}
-}
-function ensureDash(){
-  if(window.dashjs)return Promise.resolve(true);
-  if(!dashLoading)dashLoading=new Promise(res=>{
-    const sc=document.createElement('script');
-    sc.src='https://cdn.dashjs.org/latest/modern/umd/dash.all.min.js';
-    sc.onload=()=>res(true);sc.onerror=()=>res(false);
-    document.head.appendChild(sc);
-  });
-  return dashLoading;
-}
-function ensureShaka(){
-  if(window.shaka)return Promise.resolve(true);
-  if(!shakaLoading)shakaLoading=new Promise(res=>{
-    const sc=document.createElement('script');
-    sc.src='https://cdn.jsdelivr.net/npm/shaka-player@5.4.0/dist/shaka-player.experimental.js';
-    sc.onload=()=>res(!!window.shaka);sc.onerror=()=>{shakaLoading=null;res(false)};
-    document.head.appendChild(sc);
-  });
-  return shakaLoading;
-}
-function ensureHls(){
-  if(window.Hls)return Promise.resolve(true);
-  if(!hlsLoading)hlsLoading=new Promise(res=>{
-    const sc=document.createElement('script');
-    sc.src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
-    sc.onload=()=>res(true);sc.onerror=()=>res(false);
-    document.head.appendChild(sc);
-  });
-  return hlsLoading;
-}
-function preloadCurrent(){
-  if(!current)return;
-  if(selectedQuality==='smooth'&&!actualQuality)actualQuality=pickSmoothQuality();
-  const raw=current.playQualities[actualQuality||selectedQuality];
-  const url=playableUrl(raw);
-  const kind=urlKind(raw);
-  /* Poster dikhao, video src abhi mat lagao: aadha preload atak jata tha
-     aur tap par asal play system chalta hi nahi tha. */
-  if(current.poster)video.poster=current.poster;
-  for(const u of [url,proxied(url)]){
-    try{const o=new URL(u).origin;const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}
-  }
-  refreshConfig();
-  if(kind==='mkv')ensureShaka(); /* unknown par pehle native chalega, Shaka script bandwidth na khaye */
-  else if(kind==='hls')ensureHls();
-  else if(kind==='dash')ensureDash();
-}
-/* Progress-aware intezaar: slow server data bhej raha ho (buffer badh raha ho,
-   metadata aa gaya ho) to deadline aage badhta rahega — beech me chhod kar
-   download dobara shuru nahi hoga. Bilkul progress na ho to base samay par
-   haar maan kar dusra rasta lega, gola hamesha nahi ghoomega. */
-function bufferedEnd(){
-  try{let m=0;for(let i=0;i<video.buffered.length;i++)m=Math.max(m,video.buffered.end(i));return m}catch(e){return 0}
-}
-function waitCanPlay(baseMs,maxMs,token){
-  maxMs=maxMs||baseMs;
-  return new Promise(res=>{
-    const start=Date.now();
-    let deadline=start+baseMs,lastReady=video.readyState,lastBuf=bufferedEnd(),lastMeta=isFinite(video.duration)&&video.duration>0,errSince=0,stage=0;
-    const iv=setInterval(()=>{
-      const now=Date.now();
-      if(token!==undefined&&token!==playToken){clearInterval(iv);res(false);return}
-      if(video.readyState>=3||(!video.paused&&video.readyState>=2&&video.currentTime>0)){clearInterval(iv);res(true);return}
-      const buf=bufferedEnd(),meta=isFinite(video.duration)&&video.duration>0;
-      if(video.readyState>lastReady||buf>lastBuf+0.25||(meta&&!lastMeta)){
-        lastReady=Math.max(lastReady,video.readyState);lastBuf=Math.max(lastBuf,buf);lastMeta=meta;
-        deadline=Math.min(start+maxMs,Math.max(deadline,now+7000));
-        if(stage<2){stage=2;showLoading(true,'Loading... Buffering')}
-      }
-      /* Pakki error (format/network) par turant dusra rasta, intezaar nahi */
-      if(video.error&&video.readyState===0&&video.networkState===3){
-        if(!errSince)errSince=now;
-        else if(now-errSince>700){clearInterval(iv);res(false);return}
-      }else errSince=0;
-      if(stage===0&&now-start>baseMs*0.55){stage=1;showLoading(true,'Loading... Buffering')}
-      if(now>deadline){
-        if(now-start<maxMs&&(video.readyState>=2||buf>0.5)){
-          deadline=Math.min(start+maxMs,now+7000);stage=3;
-          showLoading(true,'Slow server — still trying, please wait');
-        }else{clearInterval(iv);res(video.readyState>=3);return}
-      }
-    },200);
-  });
-}
-/* Engine band karna await karo: Shaka destroy aadha reh jaye to wo baad me
-   video element reset karke nayi koshish ko maar deta tha. */
-function destroyEngines(){
-  if(engineCleanup)return engineCleanup;
-  const h=hls,d=dash,sp=shakaPlayer;hls=null;dash=null;shakaPlayer=null;
-  if(!h&&!d&&!sp)return Promise.resolve();
-  engineCleanup=(async()=>{
-    try{if(h)h.destroy()}catch(e){}
-    try{if(d)d.reset()}catch(e){}
-    if(sp)await Promise.race([sp.destroy().catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
-  })().finally(()=>{engineCleanup=null});
-  return engineCleanup;
-}
-/* Asal play koshish. Browser bina tap ke awaaz wala autoplay rok de
-   (jaise ad ke baad ya seedha link khulne par) to mute karke chala do,
-   taaki video ruke nahi; user speaker dabakar awaaz la sakta hai. */
-async function tryPlay(allowMuted){
-  if(!wantPlay||userPaused||video.ended)return false;
-  try{await video.play();return true}catch(e){
-    if(allowMuted&&e&&e.name==='NotAllowedError'&&!video.muted){
-      video.muted=true;$('muteBtn').style.opacity='.45';hud('Sound off — tap speaker for sound');
-      try{await video.play();return true}catch(_){return false}
-    }
-    return false;
-  }
-}
-/* Buffering/seek ke dauraan nazar rakho: data aate hi khud play ho jaye,
-   user ko play click na karna pade. Khud pause kiya ho to nahi chalega. */
-function startResumeWatch(){
-  clearInterval(resumeWatch);
-  resumeWatch=setInterval(()=>{
-    if(!wantPlay||userPaused||video.ended||$('detailView').style.display!=='block'){
-      clearInterval(resumeWatch);resumeWatch=null;return;
-    }
-    if(video.paused&&playbackStarted)tryPlay(false);
-  },1200);
-}
-function stopResumeWatch(){clearInterval(resumeWatch);resumeWatch=null}
-async function attemptNative(src,baseMs,maxMs,token){
-  await destroyEngines();
-  if(token!==playToken)return false;
-  video.pause();video.preload='auto';video.src=src;preloadedUrl=src;video.load();
-  tryPlay(true);
-  return waitCanPlay(baseMs,maxMs,token);
-}
-async function attemptShaka(url,baseMs,maxMs,useProxy,token){
-  /* Script load atak jaye to hamesha intezaar nahi */
-  const lib=await Promise.race([ensureShaka(),new Promise(r=>setTimeout(()=>r(false),12000))]);
-  if(token!==playToken)return false;
-  if(!lib||!window.shaka||!shaka.Player.isBrowserSupported())return false;
-  await destroyEngines();
-  if(token!==playToken)return false;
-  let sp=null;
-  try{
-    shaka.polyfill.installAll();
-    video.pause();video.removeAttribute('src');video.load();
-    sp=new shaka.Player();shakaPlayer=sp;
-    sp.configure({
-      streaming:{bufferingGoal:10,rebufferingGoal:1.5,bufferBehind:30,
-        retryParameters:{timeout:12000,maxAttempts:2,baseDelay:400,backoffFactor:2,fuzzFactor:.5}},
-      manifest:{retryParameters:{timeout:12000,maxAttempts:2,baseDelay:400,backoffFactor:2,fuzzFactor:.5}}
+  function renderTrend() {
+    const track = $("trendTrack"); track.innerHTML = "";
+    const list = movies.slice(0, 10);
+    [...list, ...list].forEach(m => {
+      const img = document.createElement("img");
+      img.src = m.poster; img.alt = m.title; img.loading = "lazy";
+      img.onclick = () => openMovie(m); track.appendChild(img);
     });
-    await sp.attach(video);
-    if(token!==playToken){await destroyEngines();return false}
-    let loadDone=false,loadOk=false;
-    const loadP=sp.load(useProxy?proxied(url):url).then(()=>{loadDone=true;loadOk=true}).catch(()=>{loadDone=true;loadOk=false});
-    /* Load chalte samay progress dekho: data aa raha ho to mauka do,
-       bilkul na aa raha ho to base samay par band karke dusra rasta lo.
-       Timeout par Shaka ko pakka band karo taaki wo baad me aakar
-       nayi koshish ko hijack na kare. */
-    const start=Date.now();let deadline=start+baseMs,lastBuf=0,lastReady=0;
-    while(!loadDone){
-      await new Promise(r=>setTimeout(r,250));
-      const now=Date.now(),buf=bufferedEnd();
-      if(video.readyState>=3)break;
-      if(buf>lastBuf+0.25||video.readyState>lastReady){
-        lastBuf=Math.max(lastBuf,buf);lastReady=Math.max(lastReady,video.readyState);
-        deadline=Math.min(start+maxMs,Math.max(deadline,now+7000));
-        showLoading(true,'Loading... Buffering');
-      }
-      if(token!==playToken||now>deadline){
-        await destroyEngines();loadP.catch(()=>{});
-        return false;
-      }
-    }
-    if(!loadOk&&video.readyState<3){await destroyEngines();return false}
-    if(token!==playToken){await destroyEngines();return false}
-    preloadedUrl=url;tryPlay(true);
-    const ok=await waitCanPlay(Math.max(8000,baseMs),maxMs,token);
-    if(!ok)await destroyEngines();
-    return ok;
-  }catch(e){
-    if(sp&&shakaPlayer===sp)await destroyEngines();
-    return false;
   }
-}
-/* Ek samay par ek hi play koshish: loading ke dauraan tap/Play dabane se
-   koshish restart nahi hogi (yahi regression ki ek jad thi). */
-function playNow(){
-  if(!current)return Promise.resolve(false);
-  if(selectedQuality==='smooth'&&!actualQuality)actualQuality=pickSmoothQuality();
-  const key=String(current.id)+'|'+(actualQuality||selectedQuality);
-  if(playInFlight&&playInFlightKey===key)return playInFlight;
-  const p=(async()=>{try{return await doPlayNow()}catch(e){playAttempt=false;playerError('slow');return false}})();
-  playInFlight=p;playInFlightKey=key;
-  p.finally(()=>{if(playInFlight===p){playInFlight=null;playInFlightKey=''}});
-  return p;
-}
-async function doPlayNow(){
-  if(selectedQuality==='smooth'&&!actualQuality)actualQuality=pickSmoothQuality();
-  const raw=current.playQualities[actualQuality||selectedQuality];
-  if(!raw)return false;
-  const url=playableUrl(raw);
-  const kind=urlKind(raw);
-  const token=++playToken;playAttempt=true;playbackStarted=false;
-  wantPlay=true;userPaused=false;isBuffering=false;isSeeking=false;
-  $('errBox').classList.remove('show');showBigPlay(false);
-  showLoading(true,'Loading... Connecting');
-  clearTimeout(loadWatchdog);
-  /* Config ke liye video ko roko mat: default proxy hai hi, 600ms se zyada nahi */
-  await Promise.race([refreshConfig(),new Promise(r=>setTimeout(r,600))]);
-  if(token!==playToken)return false;
-  const resume=pendingSeek||(()=>{try{const r=JSON.parse(localStorage.getItem('tmp_resume_'+current.id)||'null');return r&&r.t>5?r.t:0}catch(e){return 0}})();
-  pendingSeek=null;
-  /* Resume-seek pehle frame ke BAAD lagega. Pehle lagane se slow server par
-     beech ki jagah ka data aane tak canplay hi nahi hota tha aur har koshish
-     timeout par haar jaati thi. */
-  let ok=false;
-  if(kind==='hls'){
-    if(video.canPlayType('application/vnd.apple.mpegurl')){
-      ok=await attemptNative(url,12000,40000,token);
-      if(!ok&&token===playToken)ok=await attemptNative(proxied(url),12000,40000,token);
-    }else{
-      const lib=await Promise.race([ensureHls(),new Promise(r=>setTimeout(()=>r(false),12000))]);
-      if(token!==playToken)return false;
-      if(lib&&window.Hls&&Hls.isSupported()){
-        await destroyEngines();
-        if(token!==playToken)return false;
-        let netRetry=0,mediaRetry=0;
-        hls=new Hls({enableWorker:true,capLevelToPlayerSize:true,maxBufferLength:30,maxMaxBufferLength:60,startLevel:-1,backBufferLength:30});
-        hls.loadSource(proxied(url));hls.attachMedia(video);preloadedUrl=url;
-        hls.on(Hls.Events.ERROR,(e,d)=>{
-          if(!d||!d.fatal||token!==playToken||!hls)return;
-          if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<3){netRetry++;hls.startLoad()}
-          else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;hls.recoverMediaError()}
-        });
-        tryPlay(true);
-        ok=await waitCanPlay(15000,50000,token);
-      }
-      if(!ok&&token===playToken)ok=await attemptNative(url,12000,40000,token);
-    }
-  }else if(kind==='dash'){
-    const lib=await Promise.race([ensureDash(),new Promise(r=>setTimeout(()=>r(false),12000))]);
-    if(token!==playToken)return false;
-    if(lib&&window.dashjs){
-      for(const src of [proxied(url),url]){
-        if(token!==playToken)return false;
-        await destroyEngines();
-        dash=dashjs.MediaPlayer().create();
-        dash.updateSettings({streaming:{buffer:{fastSwitchEnabled:true},abr:{autoSwitchBitrate:{video:true}}}});
-        dash.initialize(video,src,false);
-        preloadedUrl=url;tryPlay(true);
-        ok=await waitCanPlay(15000,50000,token);
-        if(ok)break;
-      }
-    }
-  }else{
-    /* Pehle proxy (server browser ko rok nahi payega), atak jaye to dusra rasta.
-       Har raste ko slow server ke liye poora mauka: progress ho raha ho to
-       max samay tak, bilkul na ho raha ho to base samay par dusra rasta.
-       Pakki error par turant dusra rasta (waitCanPlay khud fail-fast karta hai). */
-    const chain={
-      mkv:[['shaka',url,15000,50000,true],['native',proxied(url),12000,40000],['native',url,12000,40000]],
-      unknown:[['native',proxied(url),12000,45000],['shaka',url,15000,50000,true],['native',url,12000,40000]],
-      file:[['native',proxied(url),12000,45000],['native',url,12000,40000]],
-      tryfile:[['native',proxied(url),12000,40000],['shaka',url,15000,45000,true],['native',url,12000,40000]],
-      tryhard:[['native',proxied(url),10000,30000],['shaka',url,15000,40000,true],['native',url,10000,30000]]
-    }[kind]||[['native',proxied(url),12000,45000]];
-    for(const [how,src,baseMs,maxMs,useProxy] of chain){
-      if(token!==playToken)return false;
-      showLoading(true,'Loading... Connecting');
-      ok=how==='shaka'?await attemptShaka(src,baseMs,maxMs,useProxy,token)
-                      :await attemptNative(src,baseMs,maxMs,token);
-      if(ok||token!==playToken)break;
-    }
+  function renderGrid(list) {
+    const grid = $("grid"); grid.innerHTML = "";
+    $("empty").style.display = list.length ? "none" : "block";
+    list.forEach(m => {
+      const c = document.createElement("div"); c.className = "card";
+      c.innerHTML = "<img alt='' loading='lazy'><div class='t'></div>";
+      c.querySelector("img").src = m.poster;
+      c.querySelector(".t").textContent =
+        m.title + (m.subtitle ? " " + m.subtitle : "") +
+        (m.language ? " [" + m.language + "]" : "") +
+        (m.qualityText ? " " + m.qualityText : "") + " | Full Movie";
+      c.onclick = () => openMovie(m);
+      grid.appendChild(c);
+    });
   }
-  if(token!==playToken)return false;
-  playAttempt=false;
-  if(ok){
-    playbackStarted=true;showLoading(false);renderQualities();startSmoothWatch();
-    await tryPlay(true);updatePlayIcon();scheduleHide();
-    if(resume&&video.duration&&resume<video.duration-10&&Math.abs(video.currentTime-resume)>3){
-      try{video.currentTime=resume;startResumeWatch();tryPlay(false)}catch(e){}
-    }
-    return true;
+  function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]/g," ").replace(/\s+/g," ").trim(); }
+  function score(m, q) {
+    const hay = norm([m.title, m.subtitle, m.language, m.genre, m.stars, m.director,
+                      ...(m.keywords||[])].join(" "));
+    let s = 0;
+    q.split(" ").forEach(w => {
+      if (!w) return;
+      if (hay.includes(w)) { s += 3; return; }
+      hay.split(" ").forEach(h => { if (h.length > 3 && (h.includes(w) || w.includes(h))) s += 1; });
+    });
+    return s;
   }
-  playerError(kind==='tryfile'||kind==='tryhard'||kind==='mkv'?'unsupported':'slow');
-  return false;
-}
-function playerError(kind){
-  clearTimeout(loadWatchdog);stopResumeWatch();wantPlay=false;playAttempt=false;
-  showLoading(false);playbackStarted=false;showBigPlay(true);
-  const box=$('errBox');box.classList.add('show');
-  const h=box.querySelector('h3'),p=box.querySelector('p');
-  if(kind==='unsupported'){h.textContent='This format plays in the app';p.textContent='This video format cannot play in a browser. It will play smoothly in the TrendM Play app.'}
-  else if(kind==='mixed'){h.textContent='This video plays in the app';p.textContent='This link is not secure for browser playback. It will play smoothly in the TrendM Play app.'}
-  else if(kind==='slow'){h.textContent='Video is taking too long';p.textContent='The server is slow right now. Try again, or watch smoothly in the TrendM Play app.'}
-  else{h.textContent='This video could not play in the browser';p.textContent='It will play smoothly in the TrendM Play app.'}
-}
-$('retryBtn').onclick=e=>{e.stopPropagation();preloadedUrl='';gateThen(()=>playNow())};
-$('muteBtn').onclick=e=>{e.stopPropagation();video.muted=!video.muted;$('muteBtn').style.opacity=video.muted?'.45':'1';if(!video.muted&&wantPlay)tryPlay(false);showControls(true);scheduleHide()};
-/* error par attempt chain khud dusra rasta legi, yahan kuch nahi */
-/* Seek/buffering ke baad automatic wapas play: data aate hi (canplay/seeked)
-   aur beech-beech me (resume watch) khud play koshish hogi.
-   User ko play click nahi karna padega. Khud pause kiya ho to nahi chalega. */
-let waitTimer=null;
-video.addEventListener('waiting',()=>{
-  if(playbackStarted&&wantPlay&&!userPaused&&!isSeeking)stallEvents.push(Date.now());
-  isBuffering=true;
-  clearTimeout(waitTimer);
-  waitTimer=setTimeout(()=>{if(wantPlay&&!userPaused)showLoading(true,'Loading... Buffering')},350);
-  if(wantPlay&&!userPaused&&playbackStarted)startResumeWatch();
-});
-video.addEventListener('stalled',()=>{
-  isBuffering=true;
-  if(wantPlay&&!userPaused&&playbackStarted){showLoading(true,'Loading... Buffering');startResumeWatch();tryPlay(false)}
-});
-video.addEventListener('seeking',()=>{
-  isSeeking=true;
-  if(wantPlay&&!userPaused&&playbackStarted)startResumeWatch();
-});
-video.addEventListener('seeked',()=>{
-  isSeeking=false;
-  if(wantPlay&&!userPaused&&playbackStarted){
-    if(video.readyState>=3){isBuffering=false;showLoading(false)}
-    tryPlay(false);
-  }
-});
-video.addEventListener('playing',()=>{playbackStarted=true;isBuffering=false;isSeeking=false;stopResumeWatch();clearTimeout(loadWatchdog);clearTimeout(waitTimer);showLoading(false);showBigPlay(false);updatePlayIcon();scheduleHide()});
-video.addEventListener('canplay',()=>{
-  clearTimeout(waitTimer);isBuffering=false;showLoading(false);
-  if(wantPlay&&!userPaused&&playbackStarted&&video.paused)tryPlay(false);
-});
-video.addEventListener('pause',()=>{
-  updatePlayIcon();saveResume();
-  if(userPaused||!wantPlay){stopResumeWatch();showControls(true)}
-  else if(playbackStarted&&(isBuffering||isSeeking))startResumeWatch();
-  else showControls(true);
-});
-video.addEventListener('ended',()=>{wantPlay=false;stopResumeWatch();updatePlayIcon();showControls(true);try{localStorage.removeItem('tmp_resume_'+current.id)}catch(e){}});
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&wantPlay&&!userPaused&&playbackStarted&&video.paused)tryPlay(false);
-});
-function saveResume(){if(current&&video.duration>0){try{localStorage.setItem('tmp_resume_'+current.id,JSON.stringify({t:video.currentTime,d:video.duration}))}catch(e){}}}
-let lastSave=0;
-video.addEventListener('timeupdate',()=>{
-  if(video.duration>0){
-    const pct=video.currentTime/video.duration*100;
-    $('seekFill').style.width=pct+'%';$('seekKnob').style.left=pct+'%';
-  }
-  $('timeText').textContent=fmt(video.currentTime)+' / '+fmt(video.duration);
-  const now=Date.now();if(now-lastSave>4000){lastSave=now;saveResume()}
-});
-function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
-function updatePlayIcon(){$('playPauseBtn').innerHTML=video.paused?ICON_PLAY:ICON_PAUSE}
-function flashCenter(icon){
-  const el=$('centerIcon');el.innerHTML=icon;el.classList.add('show');
-  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),550);
-}
-function togglePlay(){
-  if(!playbackStarted){if(playInFlight||playAttempt){showLoading(true,'Loading... Buffering');return}gateThen(()=>playNow());return}
-  if(video.paused){wantPlay=true;userPaused=false;tryPlay(true);flashCenter(ICON_PLAY)}
-  else{userPaused=true;wantPlay=false;stopResumeWatch();video.pause();flashCenter(ICON_PAUSE)}
-  updatePlayIcon();
-}
-$('playPauseBtn').onclick=e=>{e.stopPropagation();togglePlay();showControls(true);scheduleHide()};
-$('back10Btn').onclick=e=>{e.stopPropagation();seekBy(-10)};
-$('fwd10Btn').onclick=e=>{e.stopPropagation();seekBy(10)};
-function seekBy(sec){
-  if(!video.duration)return;
-  const wasPlaying=!video.paused||wantPlay;
-  video.currentTime=Math.min(Math.max(0,video.currentTime+sec),video.duration);
-  /* Chalti video seek ki hai to buffering ke baad khud wapas play hogi */
-  if(wasPlaying&&playbackStarted){wantPlay=true;userPaused=false;startResumeWatch();tryPlay(false)}
-  const hint=sec<0?$('seekLeft'):$('seekRight');
-  hint.classList.add('show');clearTimeout(hint._t);hint._t=setTimeout(()=>hint.classList.remove('show'),500);
-}
-$('speedSel').onchange=e=>{video.playbackRate=Number(e.target.value)};
-$('speedSel').onclick=e=>e.stopPropagation();
-async function enterFs(){
-  const w=$('playerWrap');
-  try{
-    if(w.requestFullscreen)await w.requestFullscreen({navigationUI:'hide'}).catch(()=>w.requestFullscreen());
-    else if(w.webkitRequestFullscreen)w.webkitRequestFullscreen();
-    else if(video.webkitEnterFullscreen){video.webkitEnterFullscreen();return}
-    /* Video landscape me ghume, portrait me na phase */
-    if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});
-  }catch(err){}
-  showControls(true);scheduleHide();
-}
-async function exitFs(){
-  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(err){}
-  if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
-  else if(document.webkitFullscreenElement)document.webkitExitFullscreen();
-}
-$('fsBtn').onclick=e=>{e.stopPropagation();(document.fullscreenElement||document.webkitFullscreenElement)?exitFs():enterFs()};
-document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement){try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(err){}}
-  showControls(true);scheduleHide();
-});
-document.addEventListener('webkitfullscreenchange',()=>{showControls(true);scheduleHide()});
-$('pipBtn').onclick=async e=>{
-  e.stopPropagation();
-  try{
-    if(document.pictureInPictureElement)await document.exitPictureInPicture();
-    else if(video.requestPictureInPicture)await video.requestPictureInPicture();
-  }catch(err){}
-};
-/* Tap: single = pause/play with soft center icon, double = 10s seek.
-   Controls area and buttons do not trigger it. */
-/* Tap ka niyam (Rinku): beech me tap = pause/play,
-   side me tap = icon hide/show. Side par double-tap = 10s seek. */
-let sideTapTimer=null,sideTapSide=0;
-function hideControls(){
-  clearTimeout(hideTimer);
-  $('pControls').classList.add('hide');$('pTop').classList.add('hide');
-  $('playerWrap').classList.add('ctrlhidden');
-}
-function toggleControls(){
-  if($('pControls').classList.contains('hide')){showControls(true);scheduleHide()}
-  else hideControls();
-}
-$('playerWrap').addEventListener('click',e=>{
-  if(e.target.closest('.pcontrols')||e.target.closest('.ptop')||e.target.closest('.gate')||e.target.closest('.errbox'))return;
-  const rect=$('playerWrap').getBoundingClientRect();
-  const x=(e.clientX-rect.left)/rect.width;
-  const y=(e.clientY-rect.top)/rect.height;
-  const center=x>=0.36&&x<=0.64&&y>=0.26&&y<=0.74;
-  if(!playbackStarted){togglePlay();showControls(true);scheduleHide();return}
-  if(center){
-    clearTimeout(sideTapTimer);sideTapTimer=null;
-    togglePlay();showControls(true);scheduleHide();return;
-  }
-  const side=x<0.5?-1:1;
-  if(sideTapTimer&&sideTapSide===side){
-    clearTimeout(sideTapTimer);sideTapTimer=null;
-    seekBy(side*10);showControls(true);scheduleHide();return;
-  }
-  clearTimeout(sideTapTimer);sideTapSide=side;
-  sideTapTimer=setTimeout(()=>{sideTapTimer=null;toggleControls()},260);
-});
-function showControls(stick){
-  $('pControls').classList.remove('hide');$('pTop').classList.remove('hide');
-  $('playerWrap').classList.remove('ctrlhidden');
-  if(!stick)scheduleHide();
-}
-function scheduleHide(){
-  clearTimeout(hideTimer);
-  hideTimer=setTimeout(()=>{
-    if(!video.paused&&!locked&&playbackStarted)hideControls();
-  },2800);
-}
-/* Mouse ghumane / touch karne par controls wapas aayein */
-$('playerWrap').addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'&&playbackStarted&&!locked){showControls(true);scheduleHide()}
-});
-/* Seek bar drag (mouse + touch), page does not move while dragging */
-(function(){
-  const bar=$('seekBar');let dragging=false,dragWasPlaying=false;
-  const pos=e=>{
-    const r=bar.getBoundingClientRect();
-    const cx=e.touches?e.touches[0].clientX:e.clientX;
-    return Math.min(1,Math.max(0,(cx-r.left)/r.width));
-  };
-  const draw=p=>{$('seekFill').style.width=(p*100)+'%';$('seekKnob').style.left=(p*100)+'%'};
-  const start=e=>{dragging=true;dragWasPlaying=!video.paused||wantPlay;draw(pos(e));e.preventDefault()};
-  const move=e=>{if(dragging){draw(pos(e));e.preventDefault()}};
-  const end=e=>{
-    if(!dragging)return;dragging=false;
-    if(video.duration)video.currentTime=pos(e.changedTouches?{touches:e.changedTouches}:e)*video.duration;
-    /* Seek ke baad buffering ho to khud wapas play, click nahi karna padega */
-    if(dragWasPlaying&&playbackStarted){wantPlay=true;userPaused=false;startResumeWatch();tryPlay(false)}
-  };
-  bar.addEventListener('mousedown',start);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
-  bar.addEventListener('touchstart',start,{passive:false});
-  bar.addEventListener('touchmove',move,{passive:false});
-  bar.addEventListener('touchend',end);
-})();
-document.addEventListener('keydown',e=>{
-  if($('detailView').style.display!=='block')return;
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
-  if(e.code==='Space'){e.preventDefault();togglePlay()}
-  else if(e.key==='ArrowRight')seekBy(10);
-  else if(e.key==='ArrowLeft')seekBy(-10);
-  else if(e.key==='f'||e.key==='F')$('fsBtn').click();
-});
-
-/* App player wale extra feature: lock, aspect, volume, swipe gestures, pinch zoom, long-press 2x */
-let locked=false,aspectIdx=0,brightness=1,zoomScale=1;
-const ASPECTS=[['contain','Fit'],['cover','Fill'],['fill','Stretch']];
-function hud(text){const h=$('gestureHud');h.textContent=text;h.classList.add('show');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('show'),text.includes('Smooth')?2600:700)}
-$('lockBtn').onclick=e=>{e.stopPropagation();locked=true;$('playerWrap').classList.add('locked');$('unlockBtn').classList.add('show');hud('Screen locked')};
-$('unlockBtn').onclick=e=>{e.stopPropagation();locked=false;$('playerWrap').classList.remove('locked');$('unlockBtn').classList.remove('show');showControls(true);scheduleHide();hud('Screen unlocked')};
-$('aspectBtn').onclick=e=>{e.stopPropagation();aspectIdx=(aspectIdx+1)%ASPECTS.length;video.style.objectFit=ASPECTS[aspectIdx][0];hud('Aspect: '+ASPECTS[aspectIdx][1]);showControls(true);scheduleHide()};
-$('volRange').oninput=e=>{video.volume=Number(e.target.value);video.muted=video.volume===0};
-$('volRange').onclick=e=>e.stopPropagation();
-video.addEventListener('volumechange',()=>{$('volRange').value=video.muted?0:video.volume});
-/* Swipe: left upar-neeche = brightness, right upar-neeche = volume,
-   left-right drag = seek preview. Pinch = zoom. Long press = 2x speed. */
-(function(){
-  const w=$('playerWrap');let pts=new Map(),start=null,mode='',pinchDist=0,longTimer=null,wasRate=1;
-  const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
-  w.addEventListener('pointerdown',e=>{
-    if(locked||e.target.closest('.pcontrols')||e.target.closest('.ptop')||e.target.closest('.gate')||e.target.closest('.errbox')||e.target.closest('.lockbtn'))return;
-    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pts.size===2){pinchDist=dist();mode='pinch';clearTimeout(longTimer);return}
-    start={x:e.clientX,y:e.clientY,t:Date.now(),vol:video.muted?0:video.volume,bright:brightness,ct:video.currentTime};mode='';
-    longTimer=setTimeout(()=>{if(mode===''&&!video.paused){mode='2x';wasRate=video.playbackRate;video.playbackRate=2;hud('2x speed')}},550);
+  $("search").addEventListener("input", e => {
+    const q = norm(e.target.value);
+    if (!q) { renderGrid(movies); return; }
+    renderGrid(movies.map(m => [score(m,q), m]).filter(x => x[0] > 0)
+                     .sort((a,b) => b[0]-a[0]).map(x => x[1]));
   });
-  w.addEventListener('pointermove',e=>{
-    if(!pts.has(e.pointerId))return;
-    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(mode==='pinch'&&pts.size===2){
-      const d=dist();if(pinchDist>0){zoomScale=Math.min(4,Math.max(0.5,zoomScale*d/pinchDist));video.style.transform='scale('+zoomScale+')';hud('Zoom '+zoomScale.toFixed(1)+'x')}
-      pinchDist=d;e.preventDefault();return;
-    }
-    if(!start||mode==='2x')return;
-    const r=w.getBoundingClientRect(),dx=e.clientX-start.x,dy=e.clientY-start.y;
-    if(!mode&&Math.hypot(dx,dy)>24){mode=Math.abs(dx)>Math.abs(dy)*1.4?'seek':(start.x-r.left<r.width/2?'bright':'vol');clearTimeout(longTimer)}
-    if(mode==='seek'&&video.duration){
-      const delta=dx/r.width*90;
-      hud((delta>=0?'+':'')+Math.round(delta)+'s  •  '+fmt(Math.min(video.duration,Math.max(0,start.ct+delta))));
-      e.preventDefault();
-    }else if(mode==='bright'){
-      brightness=Math.min(1,Math.max(0.15,start.bright-dy/r.height));
-      $('brightLayer').style.opacity=String(1-brightness);
-      hud('Brightness '+Math.round(brightness*100)+'%');e.preventDefault();
-    }else if(mode==='vol'){
-      const v=Math.min(1,Math.max(0,start.vol-dy/r.height));
-      video.volume=v;video.muted=v===0;$('volRange').value=v;
-      hud('Volume '+Math.round(v*100)+'%');e.preventDefault();
-    }
-  },{passive:false});
-  const end=e=>{
-    clearTimeout(longTimer);
-    if(mode==='seek'&&start&&video.duration){
-      const r=w.getBoundingClientRect(),delta=(e.clientX-start.x)/r.width*90;
-      video.currentTime=Math.min(video.duration,Math.max(0,start.ct+delta));
-      if(wantPlay&&playbackStarted){userPaused=false;startResumeWatch();tryPlay(false)}
-      w.dataset.suppressClick='1';setTimeout(()=>delete w.dataset.suppressClick,350);
-    }
-    if(mode==='bright'||mode==='vol'||mode==='pinch'){w.dataset.suppressClick='1';setTimeout(()=>delete w.dataset.suppressClick,350)}
-    if(mode==='2x'){video.playbackRate=wasRate;w.dataset.suppressClick='1';setTimeout(()=>delete w.dataset.suppressClick,350)}
-    pts.delete(e.pointerId);
-    if(pts.size===0){start=null;mode=''}
-  };
-  w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
-})();
-/* Gesture ke baad galti se pause na ho */
-$('playerWrap').addEventListener('click',e=>{
-  if((locked&&!e.target.closest('.lockbtn'))||$('playerWrap').dataset.suppressClick){e.stopImmediatePropagation();e.preventDefault()}
-},true);
 
-load();
+  let current = null, mode = "play";
+  function openMovie(m) {
+    current = m; mode = "play";
+    $("homePage").style.display = "none";
+    $("moviePage").style.display = "block";
+    window.scrollTo(0,0);
+    history.pushState(null, '', '#v=' + encodeURIComponent(m.id));
+    $("mPoster").src = m.poster;
+    let info = "<h1>" + esc(m.title) + " (Full Movie)</h1>";
+    if (m.rating)   info += "<div><span class='k'>iMDB Rating:</span> " + esc(m.rating) + "</div>";
+    if (m.genre)    info += "<div><span class='k'>Genre:</span> " + esc(m.genre) + "</div>";
+    if (m.stars)    info += "<div><span class='k'>Stars:</span> " + esc(m.stars) + "</div>";
+    if (m.director) info += "<div><span class='k'>Director:</span> " + esc(m.director) + "</div>";
+    if (m.language) info += "<div><span class='k'>Language:</span> <span class='r'>" + esc(m.language) + "</span></div>";
+    if (m.qualityText) info += "<div><span class='k'>Quality:</span> " + esc(m.qualityText) + "</div>";
+    if (m.subtitle) info += "<div>" + esc(m.subtitle) + "</div>";
+    $("mInfo").innerHTML = info;
+    $("mShots").innerHTML = "";
+    (m.shots||[]).forEach(src => {
+      const img = document.createElement("img"); img.src = src; img.alt = "Screenshot"; img.loading = "lazy";
+      $("mShots").appendChild(img);
+    });
+    $("mDesc").innerHTML = "<h2>Movie ke baare me</h2>" + esc(m.description);
+    renderQualities();
+  }
+  function renderQualities() {
+    $("qHead").textContent = mode === "play" ? ": DIRECT PLAY LINKS :" : ": DOWNLOAD LINKS :";
+    const list = $("qualityList"); list.innerHTML = "";
+    $("copyBox").style.display = "none";
+    const qs = mode === "play" ? current.playQualities : current.downloadQualities;
+    qs.forEach(q => {
+      const a = document.createElement("a"); a.className = "qlink";
+      a.textContent = q.label + (q.size ? " [" + q.size + "]" : "");
+      a.onclick = () => {
+        if (mode === "download") { if (q.link) window.location.href = q.link; }
+        else {
+          $("copyLink").value = q.link;
+          $("copyBox").style.display = "block";
+          $("btnCopy").textContent = "✅ Link Copy Karo";
+          $("copyBox").scrollIntoView({ behavior:"smooth", block:"center" });
+        }
+      };
+      list.appendChild(a);
+    });
+  }
+  $("btnPlay").onclick = () => { mode = "play"; renderQualities(); };
+  $("btnDownload").onclick = () => { mode = "download"; renderQualities(); };
+  $("btnBack").onclick = () => {
+    $("moviePage").style.display = "none";
+    $("homePage").style.display = "block";
+    history.pushState(null, '', location.pathname + location.search);
+  };
+  $("btnCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("copyLink").value); }
+    catch(e) { $("copyLink").select(); document.execCommand("copy"); }
+    $("btnCopy").textContent = "✓ Copy Ho Gaya — ab VLC me paste karo";
+  };
+
+  async function load() {
+    const isDemo = new URLSearchParams(location.search).has('demo');
+    if (isDemo) {
+      movies = [normalizeItem({ id:'demo1', title:'Demo Movie', subtitle:'2026 • Hindi',
+        languageTag:'Hindi', description:'Demo description.', keywords:['demo','movie'],
+        playQualities:{'480p':'https://example.com/demo480','720p':'https://example.com/demo720'},
+        downloadQualities:{'720p':'https://example.com/demo720'} })];
+    } else {
+      try {
+        const r = await fetch(LIST_URL + '?t=' + Date.now(), { cache:'no-store' });
+        const data = await r.json();
+        movies = (Array.isArray(data) ? data : data.videos || [])
+          .filter(x => x && x.title)
+          .sort((a,b) => (a.rank||999) - (b.rank||999))
+          .map(normalizeItem);
+      } catch(e) { movies = []; }
+    }
+    renderTrend(); renderGrid(movies);
+    const m = location.hash.match(/^#v=(.+)$/);
+    if (m) { const found = movies.find(v => String(v.id) === decodeURIComponent(m[1])); if (found) openMovie(found); }
+  }
+  load();
 </script>
 </body>
 </html>
