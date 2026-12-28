@@ -184,6 +184,8 @@
 
 <script>
   const LIST_URL = 'https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/list.json';
+  const STATUS_URL = 'https://raw.githubusercontent.com/TrendMPlay/trendm-play-data/main/link-status.json';
+  let linkStatus = {};
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let movies = [];
@@ -284,6 +286,14 @@
     const qs = mode === "play" ? current.playQualities : current.downloadQualities;
     qs.forEach(q => {
       const a = document.createElement("a"); a.className = "qlink";
+      const expired = linkStatus[current.id] && linkStatus[current.id][q.label] === "expired";
+      if (expired) {
+        a.style.background = "linear-gradient(135deg,#7f1d1d,#991b1b)";
+        a.innerHTML = "❌ " + esc(q.label) + " Quality — Link Expired" +
+          "<span class='sz'>Ye link expire ho chuki hai</span>";
+        a.onclick = () => {};
+        list.appendChild(a); return;
+      }
       a.innerHTML = esc(q.label) + " Quality " + (mode === "download" ? "Download" : "Play") +
         (q.size ? "<span class='sz'>" + esc(q.size) + "</span>" : "");
       a.onclick = () => {
@@ -320,6 +330,8 @@
         downloadQualities:{'720p':'https://example.com/demo720'} })];
     } else {
       try {
+        try { const sr = await fetch(STATUS_URL + '?t=' + Date.now(), { cache:'no-store' });
+              if (sr.ok) linkStatus = (await sr.json()).movies || {}; } catch(e) {}
         const r = await fetch(LIST_URL + '?t=' + Date.now(), { cache:'no-store' });
         const data = await r.json();
         movies = (Array.isArray(data) ? data : data.videos || [])
