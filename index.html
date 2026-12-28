@@ -332,8 +332,8 @@
       list.appendChild(a);
     });
   }
-  $("btnPlay").onclick = () => { mode = "play"; document.querySelector(".actions").style.display="none"; $("qSection").style.display="block"; renderQualities(); $("qSection").scrollIntoView({behavior:"smooth",block:"center"}); };
-  $("btnDownload").onclick = () => { mode = "download"; document.querySelector(".actions").style.display="none"; $("qSection").style.display="block"; renderQualities(); $("qSection").scrollIntoView({behavior:"smooth",block:"center"}); };
+  $("btnPlay").onclick = () => { if(window.goatcounter&&goatcounter.count)goatcounter.count({path:"watch-now/"+(current?current.id:""),event:true}); mode = "play"; document.querySelector(".actions").style.display="none"; $("qSection").style.display="block"; renderQualities(); $("qSection").scrollIntoView({behavior:"smooth",block:"center"}); };
+  $("btnDownload").onclick = () => { if(window.goatcounter&&goatcounter.count)goatcounter.count({path:"download/"+(current?current.id:""),event:true}); mode = "download"; document.querySelector(".actions").style.display="none"; $("qSection").style.display="block"; renderQualities(); $("qSection").scrollIntoView({behavior:"smooth",block:"center"}); };
   $("btnBack").onclick = () => {
     $("moviePage").style.display = "none";
     $("homePage").style.display = "block";
@@ -370,5 +370,6 @@
   }
   load();
 </script>
+<script data-goatcounter="https://trendmplay.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
