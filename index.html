@@ -126,7 +126,7 @@
     <div class="info" id="mInfo"></div>
 
     <div class="actions">
-      <button class="play" id="btnPlay">▶ Direct Play</button>
+      <button class="play" id="btnPlay">▶ Watch Now</button>
       <button class="download" id="btnDownload">⬇ Download</button>
     </div>
 
@@ -278,7 +278,7 @@
     $("copyBox").style.display = "none";
   }
   function renderQualities() {
-    $("qHead").textContent = mode === "play" ? ": DIRECT PLAY LINKS :" : ": DOWNLOAD LINKS :";
+    $("qHead").textContent = mode === "play" ? ": WATCH NOW :" : ": DOWNLOAD LINKS :";
     const list = $("qualityList"); list.innerHTML = "";
     $("copyBox").style.display = "none";
     const qs = mode === "play" ? current.playQualities : current.downloadQualities;
