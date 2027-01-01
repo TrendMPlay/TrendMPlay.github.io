@@ -11,7 +11,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, sans-serif; background: #000; color: #fff; }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 0 12px 40px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 8px 40px; }
   header { display: flex; align-items: center; gap: 12px; padding: 14px 4px; }
   .logo { font-size: 30px; font-weight: 900; letter-spacing: .5px; }
   .logo .g { color: #22c55e; }
@@ -102,35 +102,38 @@
       <button class="menu">☰</button>
       <div class="logo">Trend<span class="g">M</span> Play</div>
     </header>
+    <div style="margin:4px 0 14px;background:linear-gradient(135deg,#14532d,#16a34a 55%,#b45309);border:1px solid #facc15;border-radius:16px;padding:14px;text-align:center;color:#fff;box-shadow:0 8px 24px rgba(34,197,94,.35)">
+      <div style="font-size:24px;font-weight:900">🎉 Happy New Year 2027 🎉</div>
+      <div style="font-size:14px;opacity:.95;margin-top:4px">Wishing you a year full of great movies and good times.</div>
+    </div>
 
     <div class="trend"><div class="trend-track" id="trendTrack"></div></div>
 
     <div class="searchbar">
       <span class="badge">4K</span>
       <span class="badge">HD <span class="g">Play</span></span>
-      <input id="search" type="search" placeholder="Search here... movie ka naam likho">
+      <input id="search" type="search" placeholder="Search movies here...">
     </div>
-
-    <div class="notice">✅ <b>Movie chalane ka asaan tareeka:</b> movie kholo, quality par tap karo,
-      link copy karo aur <b>VLC</b> me Network Stream me paste karke chalao. Download seedha start hoga.</div>
 
     <div class="section">🔥 Latest Releases</div>
     <div class="grid" id="grid"></div>
-    <div class="empty" id="empty">Koi movie nahi mili. Naam thoda badal kar search karo 🔍</div>
+    <div class="empty" id="empty">No movie found. Try a different name 🔍</div>
   </div>
 
   <!-- ===== MOVIE PAGE ===== -->
   <div id="moviePage">
-    <button class="back" id="btnBack">← Wapas</button>
-    <img class="mposter" id="mPoster" alt="Movie poster">
-    <div class="info" id="mInfo"></div>
+    <button class="back" id="btnBack">← Back</button>
+    <div style="display:flex;gap:14px;align-items:flex-start">
+      <img class="mposter" id="mPoster" alt="Movie poster" style="width:42%;max-width:220px;margin:0;flex-shrink:0">
+      <div class="info" id="mInfo" style="flex:1;text-align:left;padding:0"></div>
+    </div>
 
     <div class="actions">
       <button class="play" id="btnPlay">▶ Watch Now</button>
       <button class="download" id="btnDownload">⬇ Download</button>
     </div>
 
-    <div id="qSection" style="display:none"><div class="redhead" id="qHead"></div><div style="text-align:center;font-weight:800;font-size:17px">👇 Quality par click karo 👇</div><div style="text-align:center;color:#ef4444;font-size:30px;line-height:1">⬇⬇⬇</div>
+    <div id="qSection" style="display:none"><div class="redhead" id="qHead"></div><div style="text-align:center;font-weight:800;font-size:17px">👇 Select Quality 👇</div><div style="text-align:center;color:#ef4444;font-size:30px;line-height:1">⬇⬇⬇</div>
     <div id="qualityList"></div></div>
 
     <div class="copybox" id="copyBox">
@@ -139,21 +142,24 @@
       <div style="margin-top:18px;background:linear-gradient(135deg,#14532d,#166534);border:1px solid #22c55e;border-radius:16px;padding:18px;color:#fff;text-align:left;line-height:1.8;font-size:16px">
         <div style="font-size:20px;font-weight:900;text-align:center;margin-bottom:12px">▶ VLC Me Movie Kaise Chalaye</div>
         <div><b>Step 1:</b> VLC Media Player download karo:
-        <a href="https://play.google.com/store/apps/details?id=org.videolan.vlc" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;margin:10px 0;background:linear-gradient(135deg,#14532d,#16a34a);border:1px solid #4ade80;color:#fff;padding:14px;border-radius:16px;text-decoration:none;box-shadow:0 6px 18px rgba(34,197,94,.35)">
+        <a href="https://play.google.com/store/apps/details?id=org.videolan.vlc" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;margin:10px 0;background:linear-gradient(135deg,#14532d,#16a34a);border:1px solid #4ade80;color:#fff;padding:10px;border-radius:12px;text-decoration:none">
           <span style="flex:1"><b style="color:#fde047">📱 Android</b><br><b>VLC Media Player Play Store</b><br><small style="opacity:.9">Yahan click kare download ke liye</small></span>
           <span style="color:#ef4444;font-size:26px;font-weight:900">➜</span>
           <span style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-weight:900;padding:12px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(239,68,68,.5)">⬇ Download</span>
         </a>
-        <a href="https://apps.apple.com/app/vlc-for-mobile/id650377962" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;margin:10px 0;background:linear-gradient(135deg,#0c4a6e,#0284c7);border:1px solid #38bdf8;color:#fff;padding:14px;border-radius:16px;text-decoration:none;box-shadow:0 6px 18px rgba(56,189,248,.35)">
+        <a href="https://apps.apple.com/app/vlc-for-mobile/id650377962" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;margin:10px 0;background:linear-gradient(135deg,#0c4a6e,#0284c7);border:1px solid #38bdf8;color:#fff;padding:10px;border-radius:12px;text-decoration:none">
           <span style="flex:1"><b style="color:#fda4af">🍎 iPhone</b><br><b>VLC Media Player iPhone App Store</b><br><small style="opacity:.9">Yahan click kare download ke liye</small></span>
           <span style="color:#ef4444;font-size:26px;font-weight:900">➜</span>
           <span style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-weight:900;padding:12px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(239,68,68,.5)">⬇ Download</span>
         </a></div>
-        <div><b>Step 2:</b> VLC kholo aur jo permission mange, sab <b>Allow</b> kar do.</div>
-        <div><b>Step 3:</b> Neeche <b>Video, Audio, Browse</b> ke paas last me <b>More (⋮)</b> par click karo.</div>
-        <div><b>Step 4:</b> Upar <b>Stream</b> dikhega, wahan <b>+ (plus)</b> wala dabao.</div>
-        <div><b>Step 5:</b> Upar wale box me copy kiya hua <b>link paste</b> karo aur <b>Send</b> dabao.</div>
-        <div><b>Step 6:</b> Bas <b>5 second wait</b> karo, video apne aap play hone lagegi. ✅</div>
+        <div style="margin-top:10px"><b style="color:#fde047">📱 Android Steps:</b></div>
+        <div><b>Step 2:</b> VLC kholo, permission <b>Allow</b> karo.</div>
+        <div><b>Step 3:</b> Neeche <b>More (⋮)</b> par click karo, phir <b>Stream</b> me <b>+</b> dabao.</div>
+        <div><b>Step 4:</b> Box me link <b>paste</b> karke <b>Send</b> dabao, 5 second wait karo. ✅</div>
+        <div style="margin-top:10px"><b style="color:#fda4af">🍎 iPhone Steps:</b></div>
+        <div><b>Step 2:</b> VLC kholo, neeche <b>Network</b> tab par tap karo.</div>
+        <div><b>Step 3:</b> <b>Open Network Stream</b> wale box me link <b>paste</b> karo.</div>
+        <div><b>Step 4:</b> <b>Open Network Stream</b> button dabao, 5 second wait karo, video chalegi. ✅</div>
         <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.35);padding-top:12px">
           <div style="font-weight:900;font-size:18px">⚠️ Problem Solve — Screen Rotation</div>
           <div><b>Problem:</b> VLC me screen rotate karne ka koi button nahi hota, isliye video khud landscape (chaudi screen) me nahi hoti.</div>
@@ -166,43 +172,6 @@
     <div class="shots" id="mShots"></div>
 
     <div class="desc" id="mDesc"></div>
-
-    <!-- YouTube VLC tutorial: link Rinku dega tab lagega -->
-    <div class="yt">
-      <h2>🎬 Video dekhkar seekho — VLC me movie kaise chalaye</h2>
-      <div class="ytbox">
-        <iframe id="ytTutorial" title="VLC tutorial" src="" allowfullscreen loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
-      </div>
-      <p style="color:#9a9ab5;font-size:13px;margin-top:8px">Video jald aa raha hai ✅</p>
-    </div>
-
-    <div class="steps">
-      <div class="col">
-        <h2>✅ Android par VLC se chalao</h2>
-        <ol>
-          <li>Upar quality par tap karo</li>
-          <li>Link copy karo</li>
-          <li>VLC app kholo</li>
-          <li>Network Stream me link paste karo</li>
-          <li>Play dabao, movie chalegi ✅</li>
-        </ol>
-        <a class="store" href="https://play.google.com/store/apps/details?id=org.videolan.vlc" target="_blank" rel="noopener">▶ Play Store se VLC Download Karo</a>
-        <img class="shot" alt="Android VLC steps screenshot">
-      </div>
-      <div class="col">
-        <h2>✅ iPhone par VLC se chalao</h2>
-        <ol>
-          <li>Upar quality par tap karo</li>
-          <li>Link copy karo</li>
-          <li>VLC app kholo</li>
-          <li>Network Stream me link paste karo</li>
-          <li>Play dabao, movie chalegi ✅</li>
-        </ol>
-        <a class="store" href="https://apps.apple.com/app/vlc-for-mobile/id650377962" target="_blank" rel="noopener">🍎 App Store se VLC Download Karo</a>
-        <img class="shot" alt="iPhone VLC steps screenshot">
-      </div>
-    </div>
   </div>
 </div>
 
@@ -314,7 +283,7 @@
       if (expired) {
         a.style.background = "linear-gradient(135deg,#7f1d1d,#991b1b)";
         a.innerHTML = "❌ " + esc(q.label) + " Quality — Link Expired" +
-          "<span class='sz'>Ye link expire ho chuki hai</span>";
+          "<span class='sz'>This link has expired</span>";
         a.onclick = () => {};
         list.appendChild(a); return;
       }
@@ -326,7 +295,7 @@
           $("copyLink").value = q.link;
           $("copyBox").style.display = "block";
           $("btnCopy").textContent = "✅ Link Copy Karo";
-          $("copyBox").scrollIntoView({ behavior:"smooth", block:"center" });
+          $("copyBox").scrollIntoView({ behavior:"smooth", block:"start" });
         }
       };
       list.appendChild(a);
